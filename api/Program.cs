@@ -6,6 +6,7 @@ using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
 using Tablero.Api.Security;
+using Tablero.Api.Sprints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<Argon2idPasswordHasher>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<AdminSeeder>();
+builder.Services.AddSingleton<SprintClosureService>();
 
 var app = builder.Build();
 
@@ -139,6 +141,7 @@ AdminTeamEndpoints.Map(admin);
 AdminUserEndpoints.Map(admin);
 
 InvitationEndpoints.Map(app);
+SprintEndpoints.Map(app);
 AuditEndpoints.Map(app);
 
 app.Run();
