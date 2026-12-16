@@ -4,6 +4,7 @@ import { describeError } from '../lib/api.js';
 import {
   COLUMNS,
   activeMembers,
+  allowedCardActions,
   cardsByColumn,
   categoryOptions,
   columnLabel,
@@ -343,6 +344,7 @@ function CardDetailDialog({
 }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const actions = allowedCardActions(card);
 
   const handleUnblockClick = async () => {
     setError(null);
@@ -394,11 +396,12 @@ function CardDetailDialog({
       <div className="dialog__foot dialog__foot--wrap">
         <button type="button" className="btn" onClick={onEdit} disabled={busy}>Editar</button>
         <button type="button" className="btn" onClick={onMove} disabled={busy}>Mover a…</button>
-        {card.column === 'blocked' ? (
+        {actions.canUnblock && (
           <button type="button" className="btn" onClick={handleUnblockClick} disabled={busy || !card.previousColumn} aria-busy={busy || undefined}>
             {busy ? 'Desbloqueando…' : `Desbloquear → ${columnLabel(card.previousColumn)}`}
           </button>
-        ) : (
+        )}
+        {actions.canBlock && (
           <button type="button" className="btn" onClick={onBlock} disabled={busy}>Bloquear tarjeta</button>
         )}
         {role === 'lead' && (

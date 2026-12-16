@@ -34,6 +34,26 @@ export function moveTargets(card) {
   return [];
 }
 
+/**
+ * Acciones ofrecidas en el detalle según la columna actual:
+ * - Bloquear sólo desde todo o in_progress (completed nunca va a blocked, §5).
+ * - Desbloquear sólo desde blocked y con previousColumn.
+ */
+export function allowedCardActions(card) {
+  if (!card) {
+    return { canBlock: false, canUnblock: false, canMove: false, canEdit: false, canReassign: false, moveTargets: [] };
+  }
+  const targets = moveTargets(card);
+  return {
+    canBlock: card.column === 'todo' || card.column === 'in_progress',
+    canUnblock: card.column === 'blocked' && Boolean(card.previousColumn),
+    canMove: targets.length > 0,
+    canEdit: true,
+    canReassign: true,
+    moveTargets: targets,
+  };
+}
+
 export function cardsByColumn(cards, columnKey) {
   return (Array.isArray(cards) ? cards : [])
     .filter((card) => card.column === columnKey)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeMembers,
+  allowedCardActions,
   availableCategories,
   cardsByColumn,
   columnLabel,
@@ -31,6 +32,44 @@ describe('moveTargets', () => {
   it('sin tarjeta o columna desconocida no ofrece destinos', () => {
     expect(moveTargets(null)).toEqual([]);
     expect(moveTargets({ column: 'nope' })).toEqual([]);
+  });
+});
+
+describe('allowedCardActions', () => {
+  it('permite bloquear desde todo e in_progress', () => {
+    for (const column of ['todo', 'in_progress']) {
+      const actions = allowedCardActions({ column });
+      expect(actions.canBlock).toBe(true);
+      expect(actions.canUnblock).toBe(false);
+      expect(actions.canMove).toBe(true);
+      expect(actions.moveTargets).toContain('blocked');
+    }
+  });
+
+  it('no ofrece bloquear en completed ni permite mover a blocked', () => {
+    const actions = allowedCardActions({ column: 'completed' });
+    expect(actions.canBlock).toBe(false);
+    expect(actions.canUnblock).toBe(false);
+    expect(actions.moveTargets).toEqual(['todo', 'in_progress']);
+    expect(actions.moveTargets).not.toContain('blocked');
+  });
+
+  it('en blocked sólo ofrece desbloquear a previousColumn y no bloquear', () => {
+    const todo = allowedCardActions({ column: 'blocked', previousColumn: 'todo' });
+    expect(todo.canBlock).toBe(false);
+    expect(todo.canUnblock).toBe(true);
+    expect(todo.moveTargets).toEqual(['todo']);
+    expect(todo.moveTargets).not.toContain('blocked');
+
+    const progress = allowedCardActions({ column: 'blocked', previousColumn: 'in_progress' });
+    expect(progress.canBlock).toBe(false);
+    expect(progress.canUnblock).toBe(true);
+    expect(progress.moveTargets).toEqual(['in_progress']);
+
+    const orphan = allowedCardActions({ column: 'blocked', previousColumn: null });
+    expect(orphan.canBlock).toBe(false);
+    expect(orphan.canUnblock).toBe(false);
+    expect(orphan.canMove).toBe(false);
   });
 });
 
