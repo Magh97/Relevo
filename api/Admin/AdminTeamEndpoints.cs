@@ -14,6 +14,7 @@ internal static class AdminTeamEndpoints
         admin.MapPatch("/teams/{teamId}", UpdateTeamAsync);
         admin.MapPost("/teams/{teamId}/leads", AssignLeadAsync);
         admin.MapDelete("/teams/{teamId}/leads/{userId}", RevokeLeadAsync);
+        admin.MapPost("/teams/{teamId}/leads/{userId}/promote", PromoteLeadAsync);
     }
 
     private static async Task<IResult> ListTeamsAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
@@ -321,24 +322,36 @@ internal static class AdminTeamEndpoints
             return bodyError;
         }
 
+        var errors = new List<ProblemError>();
+        var userGuid = Guid.Empty;
         if (string.IsNullOrWhiteSpace(dto!.UserId))
         {
-            return ApiProblems.Validation([new ProblemError("userId", "El userId es obligatorio.")]);
+            errors.Add(new ProblemError("userId", "El userId es obligatorio."));
+        }
+        else if (!AdminHelpers.TryParseGuid(dto.UserId, out userGuid))
+        {
+            errors.Add(new ProblemError("userId", "El userId debe ser un UUID válido."));
         }
 
-        if (!AdminHelpers.TryParseGuid(dto.UserId, out var userGuid))
+        var kind = dto.Kind;
+        if (kind is not ("principal" or "sucesor"))
         {
-            return ApiProblems.Validation([new ProblemError("userId", "El userId debe ser un UUID válido.")]);
+            errors.Add(new ProblemError("kind", "kind es obligatorio y debe ser 'principal' o 'sucesor'."));
+        }
+
+        if (errors.Count > 0)
+        {
+            return ApiProblems.Validation(errors);
         }
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
-        await using (var teamExists = new NpgsqlCommand(
-            "SELECT 1 FROM teams WHERE id = @teamId", connection, transaction))
+        await using (var lockTeam = new NpgsqlCommand(
+            "SELECT 1 FROM teams WHERE id = @teamId FOR UPDATE", connection, transaction))
         {
-            teamExists.Parameters.AddWithValue("teamId", teamGuid);
-            if (await teamExists.ExecuteScalarAsync(cancellationToken) is null)
+            lockTeam.Parameters.AddWithValue("teamId", teamGuid);
+            if (await lockTeam.ExecuteScalarAsync(cancellationToken) is null)
             {
                 return ApiProblems.NotFound("Equipo no encontrado.");
             }
@@ -378,35 +391,145 @@ internal static class AdminTeamEndpoints
                 "Un usuario inactivo no puede ser asignado como lead.");
         }
 
-        Guid? membershipId = null;
-        string? currentRole = null;
-        await using (var selectMembership = new NpgsqlCommand(
-            "SELECT id, role FROM memberships WHERE team_id = @teamId AND user_id = @userId FOR UPDATE",
+        Guid? targetMembershipId = null;
+        string? targetRole = null;
+        string? targetLeadKind = null;
+        await using (var selectTarget = new NpgsqlCommand(
+            "SELECT id, role, lead_kind FROM memberships WHERE team_id = @teamId AND user_id = @userId FOR UPDATE",
             connection, transaction))
         {
-            selectMembership.Parameters.AddWithValue("teamId", teamGuid);
-            selectMembership.Parameters.AddWithValue("userId", userGuid);
-            await using var reader = await selectMembership.ExecuteReaderAsync(cancellationToken);
+            selectTarget.Parameters.AddWithValue("teamId", teamGuid);
+            selectTarget.Parameters.AddWithValue("userId", userGuid);
+            await using var reader = await selectTarget.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                membershipId = reader.GetGuid(0);
-                currentRole = reader.GetString(1);
+                targetMembershipId = reader.GetGuid(0);
+                targetRole = reader.GetString(1);
+                targetLeadKind = reader.IsDBNull(2) ? null : reader.GetString(2);
             }
         }
 
-        if (currentRole == "lead")
+        var leads = new List<(Guid Id, Guid UserId, string? LeadKind)>();
+        await using (var selectLeads = new NpgsqlCommand(
+            "SELECT id, user_id, lead_kind FROM memberships WHERE team_id = @teamId AND role = 'lead' FOR UPDATE",
+            connection, transaction))
         {
-            return Results.Json(new MembershipResponse(userGuid, teamGuid, "lead"));
+            selectLeads.Parameters.AddWithValue("teamId", teamGuid);
+            await using var reader = await selectLeads.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                leads.Add((reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
         }
 
-        if (membershipId is not null)
+        var principal = leads.FirstOrDefault(l => l.LeadKind == "principal");
+        var successor = leads.FirstOrDefault(l => l.LeadKind == "sucesor");
+        var hasPrincipal = principal != default;
+        var hasSuccessor = successor != default;
+
+        if (kind == "principal")
         {
-            await using (var promote = new NpgsqlCommand(
-                "UPDATE memberships SET role = 'lead', updated_at = now() WHERE id = @id",
+            if (hasPrincipal)
+            {
+                return ApiProblems.Create(
+                    StatusCodes.Status409Conflict,
+                    "PRIMARY_LEAD_ALREADY_ASSIGNED",
+                    "El equipo ya tiene Lead principal",
+                    "Solo puede existir un Lead principal por equipo.");
+            }
+
+            if (targetMembershipId is not null)
+            {
+                await using (var update = new NpgsqlCommand(
+                    "UPDATE memberships SET role = 'lead', lead_kind = 'principal', updated_at = now() WHERE id = @id",
+                    connection, transaction))
+                {
+                    update.Parameters.AddWithValue("id", targetMembershipId.Value);
+                    await update.ExecuteNonQueryAsync(cancellationToken);
+                }
+
+                await AuditWriter.WriteAsync(
+                    connection,
+                    transaction,
+                    AuditActor.User(actor.UserId),
+                    teamId: teamGuid,
+                    AuditEntities.Membership,
+                    targetMembershipId.Value.ToString(),
+                    AuditAction.Update,
+                    before: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, targetRole!, targetLeadKind),
+                    after: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, "lead", "principal"),
+                    cancellationToken);
+            }
+            else
+            {
+                Guid newMembershipId;
+                await using (var insert = new NpgsqlCommand(
+                    """
+                    INSERT INTO memberships (team_id, user_id, role, lead_kind)
+                    VALUES (@teamId, @userId, 'lead', 'principal')
+                    RETURNING id
+                    """, connection, transaction))
+                {
+                    insert.Parameters.AddWithValue("teamId", teamGuid);
+                    insert.Parameters.AddWithValue("userId", userGuid);
+                    newMembershipId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken))!;
+                }
+
+                await AuditWriter.WriteAsync(
+                    connection,
+                    transaction,
+                    AuditActor.User(actor.UserId),
+                    teamId: teamGuid,
+                    AuditEntities.Membership,
+                    newMembershipId.ToString(),
+                    AuditAction.Create,
+                    before: null,
+                    after: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, "lead", "principal"),
+                    cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Json(new MembershipResponse(userGuid, teamGuid, "lead", "principal"));
+        }
+
+        if (!hasPrincipal)
+        {
+            return ApiProblems.Create(
+                StatusCodes.Status409Conflict,
+                "PRIMARY_LEAD_REQUIRED",
+                "El equipo no tiene Lead principal",
+                "Debe existir un Lead principal antes de asignar un sucesor.");
+        }
+
+        if (principal.UserId == userGuid)
+        {
+            return ApiProblems.Validation([
+                new ProblemError("userId", "El Lead principal actual no puede ser el sucesor."),
+            ]);
+        }
+
+        if (hasSuccessor)
+        {
+            if (successor.UserId == userGuid)
+            {
+                return Results.Json(new MembershipResponse(userGuid, teamGuid, "lead", "sucesor"));
+            }
+
+            return ApiProblems.Create(
+                StatusCodes.Status409Conflict,
+                "SUCCESSOR_ALREADY_ASSIGNED",
+                "El equipo ya tiene un sucesor",
+                "Solo puede existir un sucesor en preparación por equipo.");
+        }
+
+        if (targetMembershipId is not null)
+        {
+            await using (var update = new NpgsqlCommand(
+                "UPDATE memberships SET role = 'lead', lead_kind = 'sucesor', updated_at = now() WHERE id = @id",
                 connection, transaction))
             {
-                promote.Parameters.AddWithValue("id", membershipId.Value);
-                await promote.ExecuteNonQueryAsync(cancellationToken);
+                update.Parameters.AddWithValue("id", targetMembershipId.Value);
+                await update.ExecuteNonQueryAsync(cancellationToken);
             }
 
             await AuditWriter.WriteAsync(
@@ -415,18 +538,21 @@ internal static class AdminTeamEndpoints
                 AuditActor.User(actor.UserId),
                 teamId: teamGuid,
                 AuditEntities.Membership,
-                membershipId.Value.ToString(),
+                targetMembershipId.Value.ToString(),
                 AuditAction.Update,
-                before: new { teamId = teamGuid, userId = userGuid, role = "member" },
-                after: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+                before: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, targetRole!, targetLeadKind),
+                after: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, "lead", "sucesor"),
                 cancellationToken);
         }
         else
         {
             Guid newMembershipId;
             await using (var insert = new NpgsqlCommand(
-                "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'lead') RETURNING id",
-                connection, transaction))
+                """
+                INSERT INTO memberships (team_id, user_id, role, lead_kind)
+                VALUES (@teamId, @userId, 'lead', 'sucesor')
+                RETURNING id
+                """, connection, transaction))
             {
                 insert.Parameters.AddWithValue("teamId", teamGuid);
                 insert.Parameters.AddWithValue("userId", userGuid);
@@ -442,12 +568,12 @@ internal static class AdminTeamEndpoints
                 newMembershipId.ToString(),
                 AuditAction.Create,
                 before: null,
-                after: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+                after: AdminHelpers.MembershipAuditPayload(teamGuid, userGuid, "lead", "sucesor"),
                 cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return Results.Json(new MembershipResponse(userGuid, teamGuid, "lead"));
+        return Results.Json(new MembershipResponse(userGuid, teamGuid, "lead", "sucesor"));
     }
 
     private static async Task<IResult> RevokeLeadAsync(
@@ -463,8 +589,12 @@ internal static class AdminTeamEndpoints
             return ApiProblems.AuthRequired();
         }
 
-        if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid)
-            || !AdminHelpers.TryParseGuid(userId, out var userGuid))
+        if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid))
+        {
+            return ApiProblems.NotFound("Equipo no encontrado.");
+        }
+
+        if (!AdminHelpers.TryParseGuid(userId, out var userGuid))
         {
             return ApiProblems.NotFound("Membresía lead no encontrada.");
         }
@@ -482,45 +612,66 @@ internal static class AdminTeamEndpoints
             }
         }
 
-        Guid membershipId;
-        await using (var selectMembership = new NpgsqlCommand(
-            """
-            SELECT id FROM memberships
-            WHERE team_id = @teamId AND user_id = @userId AND role = 'lead'
-            FOR UPDATE
-            """, connection, transaction))
-        {
-            selectMembership.Parameters.AddWithValue("teamId", teamGuid);
-            selectMembership.Parameters.AddWithValue("userId", userGuid);
-            var found = await selectMembership.ExecuteScalarAsync(cancellationToken);
-            if (found is null)
-            {
-                return ApiProblems.NotFound("Membresía lead no encontrada.");
-            }
-
-            membershipId = (Guid)found;
-        }
-
-        await using (var countLeads = new NpgsqlCommand(
-            "SELECT count(*) FROM memberships WHERE team_id = @teamId AND role = 'lead'",
+        var leads = new List<(Guid Id, Guid UserId, string? LeadKind)>();
+        await using (var selectLeads = new NpgsqlCommand(
+            "SELECT id, user_id, lead_kind FROM memberships WHERE team_id = @teamId AND role = 'lead' FOR UPDATE",
             connection, transaction))
         {
-            countLeads.Parameters.AddWithValue("teamId", teamGuid);
-            var leadCount = Convert.ToInt64(await countLeads.ExecuteScalarAsync(cancellationToken));
-            if (leadCount <= 1)
+            selectLeads.Parameters.AddWithValue("teamId", teamGuid);
+            await using var reader = await selectLeads.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
-                return ApiProblems.Create(
-                    StatusCodes.Status409Conflict,
-                    "LAST_LEAD_REQUIRED",
-                    "El equipo debe conservar al menos un lead",
-                    "No se puede revocar al único lead del equipo.");
+                leads.Add((reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
             }
         }
 
+        var targetIndex = leads.FindIndex(l => l.UserId == userGuid);
+        if (targetIndex < 0)
+        {
+            return ApiProblems.NotFound("Membresía lead no encontrada.");
+        }
+
+        var target = leads[targetIndex];
+        if (target.LeadKind == "sucesor")
+        {
+            await using (var delete = new NpgsqlCommand(
+                "DELETE FROM memberships WHERE id = @id", connection, transaction))
+            {
+                delete.Parameters.AddWithValue("id", target.Id);
+                await delete.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: teamGuid,
+                AuditEntities.Membership,
+                target.Id.ToString(),
+                AuditAction.Delete,
+                before: AdminHelpers.MembershipAuditPayload(teamGuid, target.UserId, "lead", "sucesor"),
+                after: null,
+                cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return Results.NoContent();
+        }
+
+        var successor = leads.FirstOrDefault(l => l.LeadKind == "sucesor");
+        if (successor == default)
+        {
+            return ApiProblems.Create(
+                StatusCodes.Status409Conflict,
+                "PRIMARY_LEAD_REQUIRED",
+                "El equipo no tiene sucesor",
+                "No se puede retirar al Lead principal sin un sucesor en preparación.");
+        }
+
+        // Primero se borra al principal (libera el cupo único de principal) y luego se promueve al sucesor.
         await using (var delete = new NpgsqlCommand(
             "DELETE FROM memberships WHERE id = @id", connection, transaction))
         {
-            delete.Parameters.AddWithValue("id", membershipId);
+            delete.Parameters.AddWithValue("id", target.Id);
             await delete.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -530,13 +681,142 @@ internal static class AdminTeamEndpoints
             AuditActor.User(actor.UserId),
             teamId: teamGuid,
             AuditEntities.Membership,
-            membershipId.ToString(),
+            target.Id.ToString(),
             AuditAction.Delete,
-            before: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+            before: AdminHelpers.MembershipAuditPayload(teamGuid, target.UserId, "lead", "principal"),
             after: null,
+            cancellationToken);
+
+        await using (var update = new NpgsqlCommand(
+            "UPDATE memberships SET lead_kind = 'principal', updated_at = now() WHERE id = @id",
+            connection, transaction))
+        {
+            update.Parameters.AddWithValue("id", successor.Id);
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(actor.UserId),
+            teamId: teamGuid,
+            AuditEntities.Membership,
+            successor.Id.ToString(),
+            AuditAction.Update,
+            before: AdminHelpers.MembershipAuditPayload(teamGuid, successor.UserId, "lead", "sucesor"),
+            after: AdminHelpers.MembershipAuditPayload(teamGuid, successor.UserId, "lead", "principal"),
             cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> PromoteLeadAsync(
+        string teamId,
+        string userId,
+        HttpContext httpContext,
+        NpgsqlDataSource dataSource,
+        CancellationToken cancellationToken)
+    {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
+        if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid))
+        {
+            return ApiProblems.NotFound("Equipo no encontrado.");
+        }
+
+        if (!AdminHelpers.TryParseGuid(userId, out var userGuid))
+        {
+            return ApiProblems.NotFound("El usuario no es el sucesor actual del equipo.");
+        }
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        await using (var lockTeam = new NpgsqlCommand(
+            "SELECT 1 FROM teams WHERE id = @teamId FOR UPDATE", connection, transaction))
+        {
+            lockTeam.Parameters.AddWithValue("teamId", teamGuid);
+            if (await lockTeam.ExecuteScalarAsync(cancellationToken) is null)
+            {
+                return ApiProblems.NotFound("Equipo no encontrado.");
+            }
+        }
+
+        var leads = new List<(Guid Id, Guid UserId, string? LeadKind)>();
+        await using (var selectLeads = new NpgsqlCommand(
+            "SELECT id, user_id, lead_kind FROM memberships WHERE team_id = @teamId AND role = 'lead' FOR UPDATE",
+            connection, transaction))
+        {
+            selectLeads.Parameters.AddWithValue("teamId", teamGuid);
+            await using var reader = await selectLeads.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                leads.Add((reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
+        }
+
+        var successorIndex = leads.FindIndex(l => l.UserId == userGuid && l.LeadKind == "sucesor");
+        if (successorIndex < 0)
+        {
+            return ApiProblems.NotFound("El usuario no es el sucesor actual del equipo.");
+        }
+
+        var successor = leads[successorIndex];
+        var principal = leads.FirstOrDefault(l => l.LeadKind == "principal");
+        if (principal == default)
+        {
+            return ApiProblems.Create(
+                StatusCodes.Status409Conflict,
+                "PRIMARY_LEAD_REQUIRED",
+                "El equipo no tiene Lead principal",
+                "No se puede promover al sucesor sin un Lead principal vigente.");
+        }
+
+        await using (var delete = new NpgsqlCommand(
+            "DELETE FROM memberships WHERE id = @id", connection, transaction))
+        {
+            delete.Parameters.AddWithValue("id", principal.Id);
+            await delete.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(actor.UserId),
+            teamId: teamGuid,
+            AuditEntities.Membership,
+            principal.Id.ToString(),
+            AuditAction.Delete,
+            before: AdminHelpers.MembershipAuditPayload(teamGuid, principal.UserId, "lead", "principal"),
+            after: null,
+            cancellationToken);
+
+        await using (var update = new NpgsqlCommand(
+            "UPDATE memberships SET lead_kind = 'principal', updated_at = now() WHERE id = @id",
+            connection, transaction))
+        {
+            update.Parameters.AddWithValue("id", successor.Id);
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(actor.UserId),
+            teamId: teamGuid,
+            AuditEntities.Membership,
+            successor.Id.ToString(),
+            AuditAction.Update,
+            before: AdminHelpers.MembershipAuditPayload(teamGuid, successor.UserId, "lead", "sucesor"),
+            after: AdminHelpers.MembershipAuditPayload(teamGuid, successor.UserId, "lead", "principal"),
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return Results.Json(new MembershipResponse(successor.UserId, teamGuid, "lead", "principal"));
     }
 }

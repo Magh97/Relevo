@@ -218,6 +218,7 @@ internal static class AdminUserEndpoints
                     "Un administrador no puede desactivar su propia cuenta.");
             }
 
+            // 1) Bloquear los equipos donde el usuario es lead (orden determinista) y validar todo antes de mutar.
             var leadTeamIds = new List<Guid>();
             await using (var leadTeams = new NpgsqlCommand(
                 """
@@ -237,21 +238,100 @@ internal static class AdminUserEndpoints
                 }
             }
 
+            var plannedDeletes = new List<(Guid MembershipId, Guid TeamId, Guid UserId, string Role, string? LeadKind)>();
+            var plannedPromotions = new List<(Guid MembershipId, Guid TeamId, Guid UserId, string Role, string? LeadKind)>();
+
             foreach (var teamId in leadTeamIds)
             {
-                await using var countLeads = new NpgsqlCommand(
-                    "SELECT count(*) FROM memberships WHERE team_id = @teamId AND role = 'lead'",
-                    connection, transaction);
-                countLeads.Parameters.AddWithValue("teamId", teamId);
-                var leadCount = Convert.ToInt64(await countLeads.ExecuteScalarAsync(cancellationToken));
-                if (leadCount <= 1)
+                var leads = new List<(Guid Id, Guid UserId, string? LeadKind)>();
+                await using (var selectLeads = new NpgsqlCommand(
+                    """
+                    SELECT id, user_id, lead_kind
+                    FROM memberships
+                    WHERE team_id = @teamId AND role = 'lead'
+                    ORDER BY id
+                    FOR UPDATE
+                    """, connection, transaction))
                 {
-                    return ApiProblems.Create(
-                        StatusCodes.Status409Conflict,
-                        "LAST_LEAD_REQUIRED",
-                        "El usuario es el único lead de un equipo",
-                        "Asigne otro lead antes de desactivar esta cuenta.");
+                    selectLeads.Parameters.AddWithValue("teamId", teamId);
+                    await using var reader = await selectLeads.ExecuteReaderAsync(cancellationToken);
+                    while (await reader.ReadAsync(cancellationToken))
+                    {
+                        leads.Add((reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+                    }
                 }
+
+                var targetLead = leads.FirstOrDefault(l => l.UserId == targetId);
+                if (targetLead == default)
+                {
+                    continue;
+                }
+
+                if (targetLead.LeadKind == "principal")
+                {
+                    var successor = leads.FirstOrDefault(l => l.LeadKind == "sucesor");
+                    if (successor == default)
+                    {
+                        return ApiProblems.Create(
+                            StatusCodes.Status409Conflict,
+                            "PRIMARY_LEAD_REQUIRED",
+                            "El usuario es Lead principal sin sucesor",
+                            "Asigne un sucesor antes de desactivar al Lead principal.");
+                    }
+
+                    plannedDeletes.Add((targetLead.Id, teamId, targetId, "lead", "principal"));
+                    plannedPromotions.Add((successor.Id, teamId, successor.UserId, "lead", "sucesor"));
+                }
+                else if (targetLead.LeadKind == "sucesor")
+                {
+                    plannedDeletes.Add((targetLead.Id, teamId, targetId, "lead", "sucesor"));
+                }
+            }
+
+            // 2) Aplicar relevos: primero borrar membresías (libera cupos únicos) y luego promover sucesores.
+            foreach (var del in plannedDeletes)
+            {
+                await using (var delete = new NpgsqlCommand(
+                    "DELETE FROM memberships WHERE id = @id", connection, transaction))
+                {
+                    delete.Parameters.AddWithValue("id", del.MembershipId);
+                    await delete.ExecuteNonQueryAsync(cancellationToken);
+                }
+
+                await AuditWriter.WriteAsync(
+                    connection,
+                    transaction,
+                    AuditActor.User(currentUser.UserId),
+                    teamId: del.TeamId,
+                    AuditEntities.Membership,
+                    del.MembershipId.ToString(),
+                    AuditAction.Delete,
+                    before: AdminHelpers.MembershipAuditPayload(del.TeamId, del.UserId, del.Role, del.LeadKind),
+                    after: null,
+                    cancellationToken);
+            }
+
+            foreach (var promo in plannedPromotions)
+            {
+                await using (var updateLead = new NpgsqlCommand(
+                    "UPDATE memberships SET lead_kind = 'principal', updated_at = now() WHERE id = @id",
+                    connection, transaction))
+                {
+                    updateLead.Parameters.AddWithValue("id", promo.MembershipId);
+                    await updateLead.ExecuteNonQueryAsync(cancellationToken);
+                }
+
+                await AuditWriter.WriteAsync(
+                    connection,
+                    transaction,
+                    AuditActor.User(currentUser.UserId),
+                    teamId: promo.TeamId,
+                    AuditEntities.Membership,
+                    promo.MembershipId.ToString(),
+                    AuditAction.Update,
+                    before: AdminHelpers.MembershipAuditPayload(promo.TeamId, promo.UserId, promo.Role, promo.LeadKind),
+                    after: AdminHelpers.MembershipAuditPayload(promo.TeamId, promo.UserId, "lead", "principal"),
+                    cancellationToken);
             }
         }
 

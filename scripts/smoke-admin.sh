@@ -119,26 +119,32 @@ B_ID="$(json_id)"
 
 echo "OK: usuarios A y B creados"
 
-# 5) Leads: asignar A, revocar único lead, admin no elegible, asignar B
+# 5) Leads: A principal, sin sucesor no se puede retirar, admin no elegible, B sucesor
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${A_ID}")" 200 "asignar A como lead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${A_ID}")" 200 "asignar A como lead principal"
 expect_body "\"userId\":\"${A_ID}\"" "asignar A userId"
 expect_body '"role":"lead"' "asignar A role"
+expect_body '"leadKind":"principal"' "asignar A leadKind principal"
 
-call DELETE "/api/admin/teams/${TEAM_ID}/leads/${A_ID}" "${tmp}/admin.jar" "" 409 "revocar único lead"
-expect_problem_type "revocar único lead"
-expect_body '"code":"LAST_LEAD_REQUIRED"' "revocar único lead code"
+call DELETE "/api/admin/teams/${TEAM_ID}/leads/${A_ID}" "${tmp}/admin.jar" "" 409 "retirar principal sin sucesor"
+expect_problem_type "retirar principal sin sucesor"
+expect_body '"code":"PRIMARY_LEAD_REQUIRED"' "retirar principal sin sucesor code"
 
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${ADMIN_ID}")" 409 "asignar cuenta admin como lead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${A_ID}")" 409 "segundo principal"
+expect_body '"code":"PRIMARY_LEAD_ALREADY_ASSIGNED"' "segundo principal code"
+
+call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
+  "$(printf '{"userId":"%s","kind":"principal"}' "${ADMIN_ID}")" 409 "asignar cuenta admin como lead"
 expect_body '"code":"ADMIN_NOT_MEMBER"' "asignar admin como lead code"
 
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${B_ID}")" 200 "asignar B como lead"
+  "$(printf '{"userId":"%s","kind":"sucesor"}' "${B_ID}")" 200 "asignar B como sucesor"
 expect_body '"role":"lead"' "asignar B role"
-echo "OK: leads -> A lead 200; revocar único lead 409 LAST_LEAD_REQUIRED; admin 409 ADMIN_NOT_MEMBER; B lead 200"
+expect_body '"leadKind":"sucesor"' "asignar B leadKind sucesor"
+echo "OK: leads -> A principal 200; sin sucesor 409 PRIMARY_LEAD_REQUIRED; segundo principal 409; admin 409 ADMIN_NOT_MEMBER; B sucesor 200"
 
-# 6) Desactivar A: sesiones revocadas, login 401; reset de contraseña y reactivación
+# 6) Desactivar A (principal con sucesor B): relevo a B; sesiones revocadas; reset y reactivación de A
 call POST /api/auth/login "${tmp}/a.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${A_EMAIL}" "${A_PASSWORD}")" 200 "login A (antes de desactivar)"
 cp "${tmp}/a.jar" "${tmp}/a-old.jar"
@@ -153,6 +159,12 @@ call POST /api/auth/login "${tmp}/a.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${A_EMAIL}" "${A_PASSWORD}")" 401 "login A desactivado"
 expect_body '"code":"INVALID_CREDENTIALS"' "login A desactivado code"
 
+call POST /api/auth/login "${tmp}/b.jar" \
+  "$(printf '{"email":"%s","password":"%s"}' "${B_EMAIL}" "${B_PASSWORD}")" 200 "login B (ahora principal)"
+call GET "/api/teams/${TEAM_ID}/sprints" "${tmp}/b.jar" "" 200 "B principal actúa como lead tras relevo"
+call GET /api/me "${tmp}/b.jar" "" 200 "GET /me B tras relevo"
+expect_body "\"teamId\":\"${TEAM_ID}\",\"teamName\":\"${TEAM_NAME}\",\"timezone\":\"America/Mexico_City\",\"role\":\"lead\"" "B es lead del equipo tras relevo"
+
 call POST "/api/admin/users/${A_ID}/password-reset" "${tmp}/admin.jar" \
   "$(printf '{"newPassword":"%s"}' "${A_NEW_PASSWORD}")" 204 "reset contraseña A"
 
@@ -166,8 +178,9 @@ expect_body '"code":"INVALID_CREDENTIALS"' "login A contraseña vieja code"
 call POST /api/auth/login "${tmp}/a.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${A_EMAIL}" "${A_NEW_PASSWORD}")" 200 "login A con contraseña nueva"
 expect_body "\"email\":\"${A_EMAIL}\"" "login A nueva email"
-expect_body '"role":"lead"' "login A nueva membresía lead"
-echo "OK: desactivar A -> sesión revocada 401, login 401; reset + reactivar -> login con nueva contraseña 200"
+expect_body '"memberships":[]' "A ya no pertenece al equipo tras el relevo"
+call GET "/api/teams/${TEAM_ID}/sprints" "${tmp}/a.jar" "" 404 "A (sin membresía) ya no actúa como lead"
+echo "OK: desactivar A -> relevo a B (principal); sesión de A revocada 401, login 401; reset + reactivar A -> login 200 sin el equipo"
 
 # 7) Listado y detalle de usuarios + auto-desactivación
 call GET /api/admin/users "${tmp}/admin.jar" "" 200 "GET /admin/users"

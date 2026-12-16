@@ -121,11 +121,11 @@ call POST /api/admin/users "${tmp}/admin.jar" \
 OTHERLEAD_ID="$(json_id)"
 
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${LEAD_ID}")" 200 "asignar lead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${LEAD_ID}")" 200 "asignar lead"
 call POST "/api/admin/teams/${EMPTY_TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${LEAD_ID}")" 200 "asignar lead a equipo vacío"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${LEAD_ID}")" 200 "asignar lead a equipo vacío"
 call POST "/api/admin/teams/${OTHER_TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${OTHERLEAD_ID}")" 200 "asignar otherlead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${OTHERLEAD_ID}")" 200 "asignar otherlead"
 
 call POST /api/auth/login "${tmp}/lead.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${LEAD_EMAIL}" "${LEAD_PASSWORD}")" 200 "login lead"

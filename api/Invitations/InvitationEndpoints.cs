@@ -599,7 +599,7 @@ internal static class InvitationEndpoints
                 newMembershipId.ToString(),
                 AuditAction.Create,
                 before: null,
-                after: new { teamId, userId = newUserId, role = "member" },
+                after: AdminHelpers.MembershipAuditPayload(teamId, newUserId, "member", null),
                 cancellationToken);
             await AuditWriter.WriteAsync(
                 connection,
@@ -695,14 +695,10 @@ internal static class InvitationEndpoints
             existingMembershipId.ToString(),
             AuditAction.Create,
             before: null,
-            after: new { teamId, userId = existingUserId.Value, role = "member" },
+            after: AdminHelpers.MembershipAuditPayload(teamId, existingUserId.Value, "member", null),
             cancellationToken);
         await AuditWriter.WriteAsync(
-            connection,
-            transaction,
-            existingActor,
-            teamId: teamId,
-            AuditEntities.Invitation,
+            connection, transaction, existingActor, teamId: teamId, AuditEntities.Invitation,
             invitationId.ToString(),
             AuditAction.Update,
             before: new { teamId, email, status = "pending" },
@@ -774,7 +770,7 @@ internal static class InvitationEndpoints
             AuditEntities.Membership,
             membershipId.ToString(),
             AuditAction.Delete,
-            before: new { teamId = auth.TeamId, userId = targetGuid, role },
+            before: AdminHelpers.MembershipAuditPayload(auth.TeamId, targetGuid, role, null),
             after: null,
             cancellationToken);
 

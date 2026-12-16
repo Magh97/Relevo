@@ -102,7 +102,7 @@ call POST /api/admin/users "${tmp}/admin.jar" \
 LONELY_ID="$(json_id)"
 
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${LEAD_ID}")" 200 "asignar lead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${LEAD_ID}")" 200 "asignar lead"
 
 call POST /api/auth/login "${tmp}/lead.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${LEAD_EMAIL}" "${LEAD_PASSWORD}")" 200 "login lead"

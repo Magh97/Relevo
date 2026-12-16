@@ -15,6 +15,7 @@ public sealed class TeamUpdateDto
 public sealed class LeadAssignDto
 {
     public string? UserId { get; set; }
+    public string? Kind { get; set; }
 }
 
 public sealed class UserCreateDto
@@ -38,4 +39,4 @@ public sealed record TeamResponse(Guid Id, string Name, string Timezone, DateTim
 
 public sealed record UserResponse(Guid Id, string Email, bool IsAdmin, bool IsActive, DateTime CreatedAt);
 
-public sealed record MembershipResponse(Guid UserId, Guid TeamId, string Role);
+public sealed record MembershipResponse(Guid UserId, Guid TeamId, string Role, string? LeadKind);

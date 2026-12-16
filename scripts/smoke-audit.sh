@@ -97,7 +97,7 @@ call POST /api/admin/users "${tmp}/admin.jar" \
 LEAD_ID="$(json_id)"
 
 call POST "/api/admin/teams/${TEAM_ID}/leads" "${tmp}/admin.jar" \
-  "$(printf '{"userId":"%s"}' "${LEAD_ID}")" 200 "asignar lead"
+  "$(printf '{"userId":"%s","kind":"principal"}' "${LEAD_ID}")" 200 "asignar lead"
 
 call POST /api/auth/login "${tmp}/lead.jar" \
   "$(printf '{"email":"%s","password":"%s"}' "${LEAD_EMAIL}" "${LEAD_PASSWORD}")" 200 "login lead"
@@ -175,7 +175,8 @@ expect_body '"role":"lead"' "audit membership lead role"
 expect_body "\"userId\":\"${MEMBER_ID}\"" "audit membership member userId"
 expect_body '"role":"member"' "audit membership member role"
 expect_body '"action":"delete"' "audit membership delete"
-expect_body '"before":{"role":"member","teamId":"'"${TEAM_ID}"'","userId":"'"${MEMBER_ID}"'"},"after":null' "audit membership delete payload"
+expect_body '"before":{"role":"member","teamId":"'"${TEAM_ID}"'","userId":"'"${MEMBER_ID}"'","leadKind":null},"after":null' "audit membership delete payload"
+expect_body '"leadKind":"principal"' "audit membership leadKind principal"
 expect_body "\"actorEmail\":\"${ADMIN_EMAIL}\"" "audit membership actor admin"
 expect_body "\"actorEmail\":\"${LEAD_EMAIL}\"" "audit membership actor lead"
 expect_body "\"actorEmail\":\"${MEMBER_EMAIL}\"" "audit membership actor member"

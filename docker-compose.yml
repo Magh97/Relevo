@@ -11,6 +11,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./db/migrations/0001_schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./db/migrations/0002_lead_designation.sql:/docker-entrypoint-initdb.d/15-lead-designation.sql:ro
       - ./db/seed/dev_seed.sql:/docker-entrypoint-initdb.d/20-seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tablero -d tablero"]

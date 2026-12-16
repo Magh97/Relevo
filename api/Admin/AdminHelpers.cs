@@ -56,6 +56,9 @@ public static class AdminHelpers
             reader.GetBoolean(3),
             reader.GetFieldValue<DateTimeOffset>(4).UtcDateTime);
 
+    public static object MembershipAuditPayload(Guid teamId, Guid userId, string role, string? leadKind) =>
+        new { teamId, userId, role, leadKind };
+
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
     public static bool IsValidEmail(string? email) => AuthValidation.IsValidEmail(email);
