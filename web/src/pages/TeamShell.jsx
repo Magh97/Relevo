@@ -14,6 +14,8 @@ import { TopBar } from '../components/TopBar.jsx';
 import { PlaceholderPage } from '../components/PlaceholderPage.jsx';
 import { EmulationBand } from '../components/EmulationBand.jsx';
 import { LoadingScreen } from '../components/LoadingScreen.jsx';
+import BoardPage from './BoardPage.jsx';
+import RequestsPage from './RequestsPage.jsx';
 
 export default function TeamShell({ teamId, segment }) {
   const session = useSession();
@@ -63,13 +65,13 @@ export default function TeamShell({ teamId, segment }) {
         onLogout={() => session.logout()}
       />
       <main id="contenido" className="page">
-        <PlaceholderPage
-          label={`Equipo · ${membership.teamName}`}
-          title={section.label}
-          note={sectionId === 'board'
-            ? 'El tablero del equipo se implementará en una próxima iteración.'
-            : undefined}
-        />
+        {sectionId === 'board' ? (
+          <BoardPage teamId={teamId} membership={membership} />
+        ) : sectionId === 'requests' ? (
+          <RequestsPage teamId={teamId} membership={membership} />
+        ) : (
+          <PlaceholderPage label={`Equipo · ${membership.teamName}`} title={section.label} />
+        )}
       </main>
     </div>
   );

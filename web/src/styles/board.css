@@ -1,0 +1,53 @@
+/* P-14 - Tablero, diálogos de tarjeta y solicitudes del member. Tokens del sistema v1.1. */
+
+.board-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.board-notice .alert { flex: 1 1 320px; margin: 0; }
+
+.board-empty-state { margin-top: var(--sp-3); }
+.board { max-width: 100%; }
+
+.dialog__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.dialog__foot--wrap { flex-wrap: wrap; }
+
+.card-detail__title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-panel);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.card-detail__description {
+  margin: 0 0 var(--sp-3);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.card-detail__title + .card__flags { margin: 0 0 var(--sp-3); }
+
+.table-wrap { overflow-x: auto; }
+.panel__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .dialog__foot, .dialog__foot--wrap { flex-wrap: wrap; }
+  .board-notice .btn { width: 100%; }
+}

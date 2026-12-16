@@ -113,6 +113,34 @@ const ERROR_MESSAGES = {
     title: 'La cuenta seleccionada no es elegible.',
     text: 'Debe estar activa, no ser administradora y pertenecer al menos a un equipo.',
   },
+  SPRINT_CLOSED: {
+    title: 'El sprint está cerrado.',
+    text: 'Las tarjetas de un sprint cerrado son de solo lectura. Se actualizará el tablero.',
+  },
+  NO_ACTIVE_SPRINT: {
+    title: 'No hay un sprint activo.',
+    text: 'El lead debe crear o activar un sprint para trabajar con tarjetas.',
+  },
+  BLOCKED_REASON_REQUIRED: {
+    title: 'Se requiere un motivo para bloquear la tarjeta.',
+    text: 'Escriba el motivo e intente nuevamente.',
+  },
+  INVALID_COLUMN_TRANSITION: {
+    title: 'El movimiento entre columnas no es válido.',
+    text: 'Actualice el tablero e intente con un destino permitido.',
+  },
+  CATEGORY_NOT_AVAILABLE: {
+    title: 'La categoría no está disponible en el equipo.',
+    text: 'Elija otra categoría o quite la selección.',
+  },
+  CATEGORY_NAME_DUPLICATE: {
+    title: 'Ya existe una categoría con ese nombre en el equipo.',
+    text: 'Elija otro nombre o reactive la categoría existente.',
+  },
+  REQUEST_NOT_PENDING: {
+    title: 'La solicitud ya fue resuelta.',
+    text: 'Actualice la lista para ver su estado actual.',
+  },
   NETWORK_ERROR: {
     title: 'No fue posible conectar con el servidor.',
     text: 'Revise la conexión e intente nuevamente.',

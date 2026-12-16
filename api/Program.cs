@@ -8,6 +8,7 @@ using Tablero.Api.Categories;
 using Tablero.Api.Emulation;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
+using Tablero.Api.Members;
 using Tablero.Api.Security;
 using Tablero.Api.Sprints;
 
@@ -153,6 +154,7 @@ InvitationEndpoints.Map(app);
 SprintEndpoints.Map(app);
 CategoryEndpoints.Map(app);
 CategoryRequestEndpoints.Map(app);
+MemberEndpoints.Map(app);
 CardEndpoints.Map(app);
 AuditEndpoints.Map(app);
 
