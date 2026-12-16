@@ -263,21 +263,23 @@ expect_body '"code":"FORBIDDEN"' "board admin tras logout code"
 echo "OK: (e) logout con emulación -> 204; relogin /me emulation:null; board 403 FORBIDDEN"
 
 # (f) Auditoría de emulation_session
-call GET "/api/audit?entity=emulation_session&pageSize=100" "${tmp}/admin.jar" "" 200 "audit emulation_session"
+call GET "/api/audit?entity=emulation_session&actorId=${ADMIN_ID}&pageSize=200" "${tmp}/admin.jar" "" 200 "audit emulation_session"
 node -e '
 const fs=require("fs");
 const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
 const adminId=process.argv[2], adminEmail=process.argv[3];
-if(p.total!==10){console.error("total inesperado",p.total);process.exit(1);}
-for(const e of p.items){
+const mineIds=new Set(process.argv.slice(4));
+const mine=p.items.filter(e=>mineIds.has(e.entityId));
+if(mine.length!==10){console.error("filas propias inesperadas",mine.length);process.exit(1);}
+for(const e of mine){
   if(e.actorKind!=="user"||e.actorUserId!==adminId||e.actorEmail!==adminEmail||e.teamId!==null){console.error("actor/team inesperado",e);process.exit(1);}
 }
-const creates=p.items.filter(e=>e.action==="create");
-const updates=p.items.filter(e=>e.action==="update");
+const creates=mine.filter(e=>e.action==="create");
+const updates=mine.filter(e=>e.action==="update");
 if(creates.length!==5||updates.length!==5){console.error("conteo create/update inesperado",creates.length,updates.length);process.exit(1);}
 for(const e of creates){ if(!e.after||!e.after.targetUserId||!/Z$/.test(e.after.startedAt||"")){console.error("create inesperado",e);process.exit(1);} }
 for(const e of updates){ if(!e.before||e.before.endedAt!==null||!e.after||!/Z$/.test(e.after.endedAt||"")){console.error("update inesperado",e);process.exit(1);} }
-' "${tmp}/body" "${ADMIN_ID}" "${ADMIN_EMAIL}" || fail "auditoría emulation_session inesperada: ${BODY}"
+' "${tmp}/body" "${ADMIN_ID}" "${ADMIN_EMAIL}" "${EMU1_ID}" "${EMU2_ID}" "${EMU3_ID}" "${EMU4_ID}" "${EMU5_ID}" || fail "auditoría emulation_session inesperada: ${BODY}"
 reject_body '$argon2' "audit emulación sin argon"
 reject_body 'token_hash' "audit emulación sin token_hash"
 reject_body 'password_hash' "audit emulación sin password_hash"
