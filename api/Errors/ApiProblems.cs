@@ -43,6 +43,20 @@ public static class ApiProblems
             "Autenticación requerida",
             detail ?? "Se requiere una sesión válida.");
 
+    public static IResult Forbidden(string? detail = null) =>
+        Create(
+            StatusCodes.Status403Forbidden,
+            "FORBIDDEN",
+            "Prohibido",
+            detail ?? "No tiene permiso para realizar esta acción.");
+
+    public static IResult NotFound(string? detail = null) =>
+        Create(
+            StatusCodes.Status404NotFound,
+            "NOT_FOUND",
+            "No encontrado",
+            detail ?? "El recurso no existe.");
+
     public static IResult Validation(IReadOnlyList<ProblemError> errors, string? detail = null) =>
         Create(
             StatusCodes.Status422UnprocessableEntity,

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Npgsql;
+using Tablero.Api.Admin;
 using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Security;
@@ -114,6 +115,26 @@ app.MapGet("/api/me", async (HttpContext httpContext, AuthService authService) =
     var me = await authService.GetMeAsync(user, httpContext.RequestAborted);
     return Results.Json(me);
 });
+
+var admin = app.MapGroup("/api/admin")
+    .AddEndpointFilter(async (context, next) =>
+    {
+        var user = CurrentUserMiddleware.GetCurrentUser(context.HttpContext);
+        if (user is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
+        if (!user.IsAdmin)
+        {
+            return ApiProblems.Forbidden();
+        }
+
+        return await next(context);
+    });
+
+AdminTeamEndpoints.Map(admin);
+AdminUserEndpoints.Map(admin);
 
 app.Run();
 
