@@ -16,6 +16,9 @@ import { EmulationBand } from '../components/EmulationBand.jsx';
 import { LoadingScreen } from '../components/LoadingScreen.jsx';
 import BoardPage from './BoardPage.jsx';
 import RequestsPage from './RequestsPage.jsx';
+import SprintsPage from './SprintsPage.jsx';
+import MembersPage from './MembersPage.jsx';
+import CategoriesPage from './CategoriesPage.jsx';
 
 export default function TeamShell({ teamId, segment }) {
   const session = useSession();
@@ -69,6 +72,12 @@ export default function TeamShell({ teamId, segment }) {
           <BoardPage teamId={teamId} membership={membership} />
         ) : sectionId === 'requests' ? (
           <RequestsPage teamId={teamId} membership={membership} />
+        ) : sectionId === 'sprints' ? (
+          <SprintsPage teamId={teamId} membership={membership} />
+        ) : sectionId === 'members' ? (
+          <MembersPage teamId={teamId} membership={membership} />
+        ) : sectionId === 'categories' ? (
+          <CategoriesPage teamId={teamId} membership={membership} />
         ) : (
           <PlaceholderPage label={`Equipo · ${membership.teamName}`} title={section.label} />
         )}

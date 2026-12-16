@@ -4,6 +4,7 @@ import { describeError } from '../lib/api.js';
 import { formatDateTime } from '../lib/board.js';
 import { Alert } from '../components/Alert.jsx';
 import { Icon } from '../components/Icon.jsx';
+import LeadRequestsTray from './LeadRequestsTray.jsx';
 
 const REQUEST_STATUS = {
   pending: { label: 'Pendiente', tag: 'tag--warn', icon: 'clock' },
@@ -61,29 +62,7 @@ export default function RequestsPage({ teamId, membership }) {
   }, [isLead, loadRequests]);
 
   if (isLead) {
-    return (
-      <>
-        <div className="page-head">
-          <div>
-            <p className="label">Equipo · {membership.teamName}</p>
-            <h1>Solicitudes</h1>
-            <p className="placeholder-note">La bandeja del lead llega en P-15.</p>
-          </div>
-        </div>
-        <section className="panel panel--primary" aria-labelledby="lead-requests-title">
-          <div className="panel__head">
-            <div className="panel__titles">
-              <p className="panel__label">Próxima iteración</p>
-              <h2 className="panel__title" id="lead-requests-title">Bandeja de solicitudes</h2>
-            </div>
-            <span className="tag tag--muted">Pendiente</span>
-          </div>
-          <div className="panel__body">
-            <p className="placeholder-note">La bandeja del lead llega en P-15.</p>
-          </div>
-        </section>
-      </>
-    );
+    return <LeadRequestsTray teamId={teamId} membership={membership} />;
   }
 
   const handleRetryList = () => {

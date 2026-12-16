@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from './Icon.jsx';
 
-export function Modal({ open, titleId, title, onClose, children, className = '' }) {
+export function Modal({ open, titleId, title, onClose, children, className = '', initialFocusRef = null }) {
   const dialogRef = useRef(null);
   const returnFocusRef = useRef(null);
 
@@ -16,6 +16,9 @@ export function Modal({ open, titleId, title, onClose, children, className = '' 
         } else {
           dialog.setAttribute('open', '');
         }
+      }
+      if (initialFocusRef?.current && typeof initialFocusRef.current.focus === 'function') {
+        initialFocusRef.current.focus();
       }
     } else if (dialog.open) {
       if (typeof dialog.close === 'function') {

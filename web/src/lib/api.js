@@ -117,6 +117,26 @@ const ERROR_MESSAGES = {
     title: 'El sprint está cerrado.',
     text: 'Las tarjetas de un sprint cerrado son de solo lectura. Se actualizará el tablero.',
   },
+  SPRINT_END_IN_PAST: {
+    title: 'La fecha de fin debe ser futura.',
+    text: 'Elija una fecha de fin posterior a la fecha actual para crear el sprint.',
+  },
+  SPRINT_ALREADY_SCHEDULED: {
+    title: 'Ya existe un sprint programado.',
+    text: 'Cierre o modifique el sprint programado antes de crear otro.',
+  },
+  SPRINT_ALREADY_ACTIVE: {
+    title: 'Ya existe un sprint activo.',
+    text: 'Actualice la lista de sprints e intente nuevamente.',
+  },
+  SPRINT_NOT_ACTIVE: {
+    title: 'El sprint no es el activo del equipo.',
+    text: 'Solo se puede cerrar el sprint activo. Se actualizará la lista.',
+  },
+  PRIMARY_LEAD_REQUIRED: {
+    title: 'Un equipo necesita un lead principal.',
+    text: 'Designe un sucesor para poder cambiar de lead.',
+  },
   NO_ACTIVE_SPRINT: {
     title: 'No hay un sprint activo.',
     text: 'El lead debe crear o activar un sprint para trabajar con tarjetas.',
