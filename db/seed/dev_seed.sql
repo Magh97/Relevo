@@ -30,10 +30,10 @@ INSERT INTO teams (id, name, timezone) VALUES
     ('00000000-0000-4000-8000-000000000010', 'Equipo Demo', 'America/Mexico_City')
 ON CONFLICT DO NOTHING;
 
--- Membresias: lead@demo.local es lead; member@demo.local es member.
-INSERT INTO memberships (id, team_id, user_id, role) VALUES
-    ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000002', 'lead'),
-    ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000003', 'member')
+-- Membresias: lead@demo.local es lead principal; member@demo.local es member (lead_kind NULL).
+INSERT INTO memberships (id, team_id, user_id, role, lead_kind) VALUES
+    ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000002', 'lead', 'principal'),
+    ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000003', 'member', NULL)
 ON CONFLICT DO NOTHING;
 
 -- Sprint activo number=1, origin='lead' (created_by=lead, end_on obligatorio).
