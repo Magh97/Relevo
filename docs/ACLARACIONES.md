@@ -1,0 +1,170 @@
+# Registro de decisiones — Tablero de tareas por estado
+
+> Estado: **cerrado** (2026-12-16). Idea 1.0 con las 32 decisiones confirmadas por el operador. Nota de plan confirmada por el master en §7.
+> Ordenado por **poder de bloqueo** (tier), no por tema.
+
+## Cómo leer el tier
+
+- **Tier 0** — bloquea el modelo: sin respuesta no se puede cerrar el alcance ni el esquema.
+- **Tier 1** — semántica del tablero: bloquea campos y transiciones.
+- **Tier 2** — operación y cierre.
+
+## 1. Decisiones confirmadas
+
+### Ronda 1 (D-01 a D-10)
+
+| ID | Decisión |
+|---|---|
+| D-01 | N equipos, 1 tablero por equipo; un usuario puede pertenecer a N equipos |
+| D-02 | Tres roles distintos: `member`, `lead` (por equipo) y `admin` (global) |
+| D-03 | Email + contraseña, cookie httpOnly; el lead invita y el invitado crea su cuenta bajo ese equipo |
+| D-04 | Member: crea, edita y mueve solo las suyas y solo ve las suyas. Lead: ve y mueve todas las del equipo, asigna tarjetas nuevas, reasigna. Admin: no ve el tablero; gestiona log, categorías, usuarios y permisos de acción |
+| D-05 | Blocked es columna; en el detalle de la tarjeta el bloqueo se muestra como tag; motivo obligatorio y columna de origen |
+| D-06 | Título (≤120), descripción, responsable opcional, posición, timestamps, motivo de bloqueo; nada más (el punto «categorías» lo reemplaza D-16) |
+| D-07 | Sin websockets; polling cada 30 s; última escritura gana |
+| D-08 | Al cambiar de sprint, lo completado se oculta y queda como histórico y fuente de métricas |
+| D-09 | Docker para entorno de pruebas, PostgreSQL, .NET + React |
+| D-10 | Listo = lo descrito aquí; v1.x son mejoras posteriores |
+
+### Ronda 2 (D-11 a D-18)
+
+| ID | Decisión |
+|---|---|
+| D-11 | Rol por membresía (`lead` en A y `member` en B es válido); varios leads por equipo; `admin` es global y no tiene acceso al kanban |
+| D-12 | El `admin` crea el equipo y le asigna un usuario como lead; ese lead invita |
+| D-13 | Invitación = membresía: si el email no tiene usuario, el enlace lo crea; si ya tiene, inicia sesión y se une. Token de un solo uso (expiración propuesta: 7 días) |
+| D-14 | Sprints por equipo, siempre uno activo, con fecha de inicio y fin que configura el lead (matizado por D-25: el fin puede no estar definido) |
+| D-15 | Al cerrar: Completed queda en el sprint cerrado como histórico de solo lectura para el lead; lo no completado pasa al sprint nuevo en la misma columna; v1 no calcula métricas, solo guarda las transiciones |
+| D-16 | Las categorías son el tipo de la tarjeta (diseño, fix, desarrollo, compra, venta, …) |
+| D-17 | El log registra toda mutación de datos; solo lo lee el admin; incluye el título de la tarjeta |
+| D-18 | El member no ve tarjetas ni contadores de sus compañeros |
+
+### Ronda 3 (D-19 a D-24)
+
+| ID | Decisión |
+|---|---|
+| D-19 | El sprint se cierra automáticamente al llegar su fecha fin |
+| D-20 | Además del automático, el lead puede cerrar el sprint manualmente antes de la fecha fin y programar el siguiente sprint |
+| D-21 | El lead da de baja de su equipo (no del sistema); desactivar una cuenta es del admin |
+| D-22 | La cuenta admin no es miembro de equipos, pero puede emular a un member o lead para revisar bugs en vivo |
+| D-23 | Los valores sensibles no entran al log (contraseñas y sus hashes, tokens, ids de sesión); sí el hecho del cambio |
+| D-24 | Categorías: catálogo global más extensión por equipo; los equipos no necesitan las categorías de otros, pero comparten las globales |
+
+### Ronda 4 (D-25 a D-30)
+
+| ID | Decisión |
+|---|---|
+| D-25 | Si se autocierra el sprint y no hay siguiente programado, el sistema crea un sprint automático sin fecha de fin hasta que el lead la defina («sprint temporal») |
+| D-26 | Ciclo `programado → activo → cerrado`; máximo 1 activo y 1 programado; el cierre manual del lead activa el programado en ese momento; autocierre a las 23:59 del último día (fecha fin inclusive) en la **zona horaria del equipo** (`timezone` fijada por el admin al crear el equipo, editable por el lead y registrada en el log); cierre irreversible en v1 |
+| D-27 | **Emulación solo lectura**: el admin ve el tablero como el member o lead emulado, sin poder escribir; las escrituras se verifican con el log; se registra inicio y fin de la emulación |
+| D-28 | El lead crea las categorías de su equipo y los miembros pueden solicitarlas, esperando la confirmación del lead |
+| D-29 | El lead activa qué categorías globales usa su equipo; las no activadas no aparecen en ese equipo; suma las propias |
+| D-30 | Desactivación de la cuenta: se conservan los logs de lo hecho y los datos; nunca borrado físico |
+
+### Ronda 5 (D-31 y D-32)
+
+| ID | Decisión |
+|---|---|
+| D-31 | La regla de fecha fin opcional aplica **solo al sprint temporal** que crea el sistema. Todo sprint que crea o programa el lead nace con fecha de inicio y fin. Al temporal se le fija o cambia la fecha fin cuando el lead la defina (queda en el log; si al fijarla ya pasó, el job cierra en la siguiente evaluación); mientras no la tenga, no hay autocierre y solo el lead puede cerrarlo a mano |
+| D-32 | El miembro solicita categoría (nombre y motivo opcional); el lead aprueba (nace categoría del equipo, activa) o rechaza; estados pendiente / aprobada / rechazada; el miembro ve sus propias solicitudes; no bloquea crear tarjetas; no vence; solo miembros del equipo piden y solo un lead del equipo resuelve; un nombre repetido se rechaza en el acto |
+
+## 2. Matriz de autorización v1 (15 acciones × 3 roles = 45 celdas)
+
+| # | Acción | Member | Lead (su equipo) | Admin (global) |
+|---|---|---|---|---|
+| 1 | Ver tablero | solo sus tarjetas | todas las del equipo | no (solo emulando, #14) |
+| 2 | Crear tarjeta | sí (asignada a sí) | sí (elige responsable) | no |
+| 3 | Editar contenido | solo propias | todas | no |
+| 4 | Mover entre columnas | solo propias | todas | no |
+| 5 | Reasignar responsable | no | sí | no |
+| 6 | Bloquear / desbloquear | solo propias | todas | no |
+| 7 | Gestionar sprints (crear con fechas, cerrar antes, programar siguiente, editar fechas) | no | sí | no |
+| 8 | Invitar miembro | no | sí | no |
+| 9 | Dar de baja a un miembro de su equipo | no | sí | no |
+| 10 | Crear equipo / nombrar o revocar lead | no | no | sí |
+| 11 | Gestionar cuentas (crear, desactivar, resetear contraseña) | no | no | sí |
+| 12 | Gestionar categorías | no | sí, las de su equipo (crear, editar, activar globales, resolver solicitudes) | sí, las globales |
+| 13 | Leer log de auditoría | no | no | sí |
+| 14 | Emular a un member o lead (solo lectura) | no | no | sí |
+| 15 | Solicitar una categoría para su equipo | sí | — (las crea directo) | no |
+
+Aritmética: 45 celdas = **21 permitidas** (member 6, lead 10, admin 5) + **24 denegadas**. 12 celdas dependen del equipo concreto: el chequeo es `(usuario, equipo, rol)`, no un `if` por rol global.
+
+## 3. Consecuencias en cadena (para planner y architect)
+
+- **Entidades que el modelo debe sostener** (sin diseño): User, Team (con zona horaria), Membership, Invitation, Sprint (estados; `end_date` opcional solo en el temporal; origen sistema/lead), Card, Category (global o de equipo + activación por equipo), CategoryRequest, AuditLog, EmulationSession.
+- **Job de autocierre**: evalúa sprints activos con `end_date` no nula y vencida; tiene que correr aunque nadie abra la aplicación.
+- **Sprint temporal + programado**: si el activo es temporal (sin fecha fin), el programado espera; se activa cuando el lead cierre el temporal a mano.
+- **Fecha fin opcional = solo el temporal**: el modelo necesita distinguir sprints creados por el sistema de los creados por el lead (origen).
+- **Cierre irreversible en v1**; el sprint cerrado queda inmutable y es el histórico del lead.
+- **Emulación solo lectura**: no genera escrituras ni doble actor en el log; su inicio y fin sí se registran.
+- **Solicitudes de categoría**: entidad con estados y bandeja para el lead.
+- **Despliegue**: API .NET + SPA React + PostgreSQL + proxy delante para que la cookie httpOnly viva en el mismo origen (3 servicios + 1 proxy en compose).
+- **Log append-only** con toda mutación y lista explícita de campos excluidos (contraseñas, hashes, tokens, ids de sesión).
+
+## 4. Alternativas rechazadas (consolidado)
+
+**Equipos y roles (D-01, D-02, D-11, D-12, D-21)**
+- Rechazado: 1 equipo; tablero privado por usuario; rol global en `users`; `is_admin` booleano encima de «es lead»; que el admin herede permisos de lead o retire miembros; que un lead nombre leads.
+- Consecuencia: membresía con rol; chequeo `(usuario, equipo, rol)`; el retiro del equipo es solo del lead; el admin crea equipos y nombra/revoca leads.
+
+**Cuentas y acceso (D-03, D-13, D-22, D-27, D-30)**
+- Rechazado: auto-registro abierto; OAuth o magic link en v1; invitación como creación de cuenta nueva; emulación silenciosa, con escritura o sobre otro admin; borrado físico.
+- Consecuencia: token de un solo uso (7 días propuesto); emulación solo lectura con registro de inicio/fin; las cuentas se desactivan, no se borran.
+
+**Tarjetas y tablero (D-04, D-05, D-06, D-07, D-18)**
+- Rechazado: todos editan todo; solo el lead mueve; Blocked como marca del card (cambia las 4 columnas); Blocked sin origen; prioridad, fechas límite o etiquetas múltiples; websockets; member viendo el tablero completo.
+- Consecuencia: `blocked_reason` + `previous_column`; polling 30 s; member filtrado a lo propio.
+
+**Sprints (D-08, D-14, D-15, D-19, D-20, D-25, D-26, D-31)**
+- Rechazado: archivar manual; sprints sin fechas; «Vencido» con cierre manual; autocierre a medianoche UTC; fecha fin con hora; reabrir sprints cerrados; backlog separado o quinta columna; bandeja de pendientes fuera del tablero; que cualquier sprint pueda nacer sin fecha fin.
+- Consecuencia: autocierre por job; `end_date` opcional solo para el temporal; cierre irreversible en v1.
+
+**Categorías (D-16, D-24, D-28, D-29, D-32)**
+- Rechazado: etiquetas múltiples; catálogo duplicado por equipo; categoría obligatoria; solo el admin crea; todas las globales visibles en todos los equipos; solicitud sin estados o con vencimiento.
+- Consecuencia: categoría opcional única por tarjeta; global (admin) + por equipo (lead) + activación por equipo; CategoryRequest con estados.
+
+**Auditoría (D-17, D-23)**
+- Rechazado: log solo de tarjetas; log con valores sensibles; log solo con IDs.
+- Consecuencia: append-only; lista de campos excluidos; es la única ventana del admin al contenido (más la emulación de solo lectura).
+
+**Stack (D-09)**
+- Rechazado: un solo artefacto (lo rechazó el operador); API y SPA sin proxy común (la cookie httpOnly cruzaría orígenes).
+- Consecuencia: 3 servicios + 1 proxy en compose; versiones exactas a verificar por el architect.
+
+## 5. Contradicciones registradas (todas resueltas)
+
+| # | Decisión anterior | Decisión nueva | Estado |
+|---|---|---|---|
+| 1 | D-01 ronda 1 «1 equipo» | D-01 «N equipos, usuario en N equipos» | Resuelta |
+| 2 | D-02 ronda 1 «enum admin ⊃ lead ⊃ member» | D-02 «admin global distinto de lead de equipo» | Resuelta |
+| 3 | D-03 ronda 1 «el admin crea cuentas» | D-03 «el lead invita, el invitado crea su cuenta» | Resuelta |
+| 4 | D-08 ronda 1 «archivar» | D-08 «rotación de sprints» | Resuelta por D-14/D-15 |
+| 5 | D-06 «nada más que los 6 campos» | D-16 «categorías = tipo de tarjeta» | Resuelta por D-16/D-24/D-28/D-29/D-32 |
+| 6 | D-09 ronda 1 «un solo despliegue» | D-09 «Docker + PostgreSQL + .NET + React» | Resuelta: 2 artefactos + proxy |
+| 7 | D-14 ronda 2 «sprints sin fechas» | D-14 «fechas de inicio y fin» | Resuelta por D-25/D-26/D-31 |
+| 8 | Recomendación ronda 3 «Vencido con cierre manual» | D-19 «autocierre a fecha fin» | Resuelta por D-25/D-26 |
+| 9 | Recomendación ronda 3 «el admin también retira miembros» | D-21 «solo el lead da de baja de su equipo; el admin desactiva cuentas» | Resuelta |
+| 10 | D-11/D-18 «el admin nunca ve el tablero» | D-22/D-27 «admin puede emular en solo lectura» | Resuelta: excepción acotada |
+| 11 | Recomendación ronda 4 «D-27 con escritura» | D-27 «emulación solo lectura» | Resuelta |
+| 12 | Recomendación ronda 4 «D-25 con la misma duración» | D-25 «sprint automático sin fecha de fin» | Resuelta por D-31 |
+| 13 | Recomendación ronda 4 «D-28 solo el lead crea» | D-28 «el lead crea + los miembros solicitan» | Resuelta por D-32 |
+| 14 | Recomendación ronda 5 «D-31 regla general de `end_date` opcional» | D-31 «solo el sprint temporal» | Resuelta por el operador |
+| 15 | D-14/D-26 «todo sprint con fecha fin validada al programar» | D-25/D-31 «`end_date` opcional solo en el temporal» | Resuelta |
+
+## 6. Evidencia pendiente de verificar (no bloquea la idea)
+
+- Versiones concretas de .NET, React y PostgreSQL: las verifica el architect contra documentación oficial (D-09).
+- Recuperación de contraseña: depende de si hay correo saliente; sin él, la hace el admin (ligado a D-17).
+- Dónde corre el job de autocierre: decisión del architect; el producto (D-26) no depende de eso.
+
+## 7. Nota de plan (2026-12-16) — supuestos A-1 a A-4 confirmados por el master
+
+| # | Supuesto del plan (`docs/PLAN.md` §3) | Respuesta del master |
+|---|---|---|
+| A-1 | Invitación sin correo saliente: enlace de un solo uso que el lead copia y comparte | Confirmado |
+| A-2 | Admin semilla por variables de entorno | Confirmado |
+| A-3 | Job de autocierre dentro de la API | Confirmado |
+| A-4 | Zona horaria del equipo en IANA | Confirmado **con convención**: aplicación y BD en **UTC**; en la frontera **front↔API** las fechas viajan en **hora nativa con desplazamiento** (PST, CST, EST…); la UI muestra hora nativa. Las 23:59 de la zona del equipo definen el instante de cierre, que el API convierte y evalúa en UTC |
+
+A-4 no cambia D-26: fija su implementación. La frontera única de conversión es el contrato de la API (P-01); P-11 y P-17 lo prueban.

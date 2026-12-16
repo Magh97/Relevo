@@ -1,0 +1,1356 @@
+openapi: 3.1.0
+info:
+  title: Tablero de tareas por estado — API v1
+  version: 1.0.0
+  description: |
+    Contrato de la v1 (P-01). Fuente de las reglas de servidor, del modelo y de la convención
+    horaria: `docs/ARQUITECTURA.md`.
+
+    - `servers.url = /api`: todo vive bajo el mismo origen que la SPA (proxy delante, sin CORS).
+    - Sesión: cookie `tablero_session` (HttpOnly, SameSite=Lax, Path=/), emitida por `POST /auth/login`
+      y por `POST /invitations/{token}/accept` cuando crea la cuenta.
+    - Errores: `application/problem+json` (RFC 9457) con `code` estable.
+      401 sin sesión · 403 sin permiso/ownership (`EMULATION_READ_ONLY` si hay emulación abierta) ·
+      404 inexistente o fuera del alcance del actor (equipo ajeno, tarjeta no visible) · 409 estado ·
+      422 validación (p. ej. `CATEGORY_NOT_AVAILABLE`, `BLOCKED_REASON_REQUIRED`, `INVALID_TIMEZONE`).
+    - Horas: todo `date-time` es ISO-8601 con offset explícito (`2026-12-16T00:00:00-06:00`).
+      El API acepta cualquier offset y guarda en UTC. Emite en la zona `X-Timezone` (IANA) si se
+      envía; si no, en la zona del equipo para recursos de equipo y en UTC (`Z`) para el resto.
+    - `startOn`/`endOn` son fechas de calendario `YYYY-MM-DD` en la zona del equipo; `endsAt` es
+      el instante 00:00 del día siguiente a `endOn` en esa zona (todo el día `endOn` inclusive).
+    - Con una emulación abierta (`GET /me` → `emulation != null`), las lecturas de tablero se
+      resuelven con la membresía del usuario emulado y **toda** petición mutante responde 403
+      `EMULATION_READ_ONLY`, salvo `DELETE /admin/emulations/{id}` y `POST /auth/logout`.
+    - Credenciales de la cookie (`cookieAuth`): `tablero_session`.
+servers:
+  - url: /api
+security:
+  - cookieAuth: []
+tags:
+  - name: Sistema
+  - name: Auth
+  - name: Invitaciones
+  - name: Tablero
+  - name: Sprints
+  - name: Tarjetas
+  - name: Categorías
+  - name: Solicitudes
+  - name: Miembros
+  - name: Admin
+  - name: Auditoría
+paths:
+  /health:
+    get:
+      tags: [Sistema]
+      summary: Salud del servicio
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicia sesión con email y contraseña
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Sesión creada; cabecera Set-Cookie con tablero_session HttpOnly
+          headers:
+            Set-Cookie:
+              description: 'tablero_session=<token>; HttpOnly; SameSite=Lax; Path=/; Secure en producción'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Cierra la sesión (y la emulación abierta, si la hay)
+      responses:
+        '204': { description: Sesión revocada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me:
+    get:
+      tags: [Auth]
+      summary: Identidad, membresías con rol y emulación abierta
+      parameters:
+        - $ref: '#/components/parameters/XTimezone'
+      responses:
+        '200':
+          description: Usuario actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /invitations/{token}:
+    parameters:
+      - $ref: '#/components/parameters/Token'
+    get:
+      tags: [Invitaciones]
+      summary: Vista pública de la invitación (sin membresía ni datos de más)
+      security: []
+      responses:
+        '200':
+          description: Datos para la página de invitación
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPublic' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /invitations/{token}/accept:
+    parameters:
+      - $ref: '#/components/parameters/Token'
+    post:
+      tags: [Invitaciones]
+      summary: Acepta la invitación (crea la cuenta si el email no existe; si existe exige sesión de ese usuario)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationAccept' }
+      responses:
+        '200':
+          description: Miembro añadido; Set-Cookie si se creó la cuenta; devuelve el usuario actual
+          headers:
+            Set-Cookie:
+              description: "Solo cuando se crea la cuenta: tablero_session HttpOnly"
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/board:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Tablero]
+      summary: Tablero del sprint activo (member solo sus tarjetas; lead todas; admin 403 salvo emulación)
+      parameters:
+        - $ref: '#/components/parameters/XTimezone'
+      responses:
+        '200':
+          description: Tablero visible para el rol efectivo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Board' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /teams/{teamId}/sprints:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Sprints]
+      summary: Lista de sprints del equipo (solo lead; incluye cerrados como histórico)
+      responses:
+        '200':
+          description: Sprints ordenados por número ascendente
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Sprint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sprints]
+      summary: Crea un sprint con fechas (activo si el equipo no tiene activo; programado si ya hay activo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SprintCreate' }
+      responses:
+        '201':
+          description: Sprint creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sprint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/sprints/{sprintId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/SprintId'
+    get:
+      tags: [Sprints]
+      summary: Sprint con sus tarjetas (solo lead; cerrado = solo lectura)
+      parameters:
+        - $ref: '#/components/parameters/XTimezone'
+      responses:
+        '200':
+          description: Sprint y tarjetas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SprintDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Sprints]
+      summary: Edita fechas del sprint activo o programado (endOn null solo si el temporal aún no tiene fecha)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SprintUpdate' }
+      responses:
+        '200':
+          description: Sprint actualizado (recalcula endsAt)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sprint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/sprints/{sprintId}/close:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/SprintId'
+    post:
+      tags: [Sprints]
+      summary: Cierra el sprint activo antes de su fecha; activa el programado o crea el temporal y arrastra lo no completado
+      responses:
+        '200':
+          description: Resultado del cierre
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SprintCloseResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /teams/{teamId}/cards:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    post:
+      tags: [Tarjetas]
+      summary: "Crea una tarjeta en el sprint activo (member: asignada a sí; lead: responsable opcional)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardCreate' }
+      responses:
+        '201':
+          description: Tarjeta creada (columna inicial todo)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /cards/{cardId}:
+    parameters:
+      - $ref: '#/components/parameters/CardId'
+    get:
+      tags: [Tarjetas]
+      summary: Detalle de una tarjeta visible para el actor
+      parameters:
+        - $ref: '#/components/parameters/XTimezone'
+      responses:
+        '200':
+          description: Tarjeta (incluye blockedReason y previousColumn; el front los pinta como tag de bloqueo)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Tarjetas]
+      summary: Edita contenido, categoría o (solo lead) responsable de una tarjeta del sprint activo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardUpdate' }
+      responses:
+        '200':
+          description: Tarjeta actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /cards/{cardId}/move:
+    parameters:
+      - $ref: '#/components/parameters/CardId'
+    post:
+      tags: [Tarjetas]
+      summary: Mueve la tarjeta entre columnas; entrar a blocked exige reason; salir de blocked solo a previousColumn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardMove' }
+      responses:
+        '200':
+          description: Tarjeta movida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/categories:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Categorías]
+      summary: Categorías disponibles del equipo (globales activadas + del equipo activas)
+      responses:
+        '200':
+          description: Lista con marca de activación/disponibilidad
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CategoryOption' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Categorías]
+      summary: Crea una categoría del equipo (solo lead)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Categoría del equipo creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/CategoryId'
+    patch:
+      tags: [Categorías]
+      summary: Renombra o desactiva una categoría del equipo (solo lead; nunca borra)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryUpdate' }
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/global-categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/CategoryId'
+    put:
+      tags: [Categorías]
+      summary: Activa una categoría global para el equipo (solo lead)
+      responses:
+        '200':
+          description: Categoría global activada en el equipo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryOption' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Categorías]
+      summary: Desactiva una categoría global para el equipo (solo lead; las tarjetas existentes la conservan)
+      responses:
+        '204': { description: Activación eliminada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /teams/{teamId}/category-requests:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Solicitudes]
+      summary: "Solicitudes de categoría (member: solo las propias; lead: todas las del equipo)"
+      responses:
+        '200':
+          description: Solicitudes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CategoryRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Solicitudes]
+      summary: Crea una solicitud de categoría (solo member del equipo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRequestCreate' }
+      responses:
+        '201':
+          description: Solicitud pendiente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/category-requests/{requestId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [Solicitudes]
+      summary: Aprueba la solicitud y crea la categoría del equipo activa (solo lead)
+      responses:
+        '200':
+          description: Solicitud aprobada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/category-requests/{requestId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [Solicitudes]
+      summary: Rechaza la solicitud pendiente (solo lead)
+      responses:
+        '200':
+          description: Solicitud rechazada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /teams/{teamId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Invitaciones]
+      summary: Lista las invitaciones del equipo sin token (solo lead)
+      responses:
+        '200':
+          description: Invitaciones con su estado
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Invitaciones]
+      summary: Crea una invitación (solo lead); inviteUrl se devuelve una única vez
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationCreate' }
+      responses:
+        '201':
+          description: Invitación creada con enlace de un solo uso (7 días)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /teams/{teamId}/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [Invitaciones]
+      summary: Revoca una invitación pendiente (solo lead)
+      responses:
+        '204': { description: Invitación revocada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /teams/{teamId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [Miembros]
+      summary: Da de baja a un member del equipo (solo lead; la cuenta sigue existiendo; a los leads los revoca el admin)
+      responses:
+        '204': { description: Membresía eliminada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/teams:
+    get:
+      tags: [Admin]
+      summary: Lista todos los equipos (solo admin)
+      responses:
+        '200':
+          description: Equipos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Team' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Crea un equipo con su zona horaria IANA (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamCreate' }
+      responses:
+        '201':
+          description: Equipo creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/teams/{teamId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    patch:
+      tags: [Admin]
+      summary: Cambia nombre o zona horaria del equipo (recalcula endsAt de sprints activos/programados)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamUpdate' }
+      responses:
+        '200':
+          description: Equipo actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/teams/{teamId}/leads:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    post:
+      tags: [Admin]
+      summary: Asigna un usuario como lead del equipo (crea la membresía lead o promueve a un member)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeadAssign' }
+      responses:
+        '200':
+          description: Membresía lead
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Membership' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/teams/{teamId}/leads/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [Admin]
+      summary: Revoca el lead (elimina su membresía; 409 si es el último lead)
+      responses:
+        '204': { description: Membresía lead eliminada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Lista las cuentas (solo admin)
+      responses:
+        '200':
+          description: Cuentas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Crea una cuenta (solo admin; isAdmin falso por defecto)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreate' }
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Admin]
+      summary: Detalle de una cuenta (solo admin)
+      responses:
+        '200':
+          description: Cuenta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Admin]
+      summary: Activa o desactiva una cuenta (desactivar revoca sesiones y se rechaza si es el último lead de un equipo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdate' }
+      responses:
+        '200':
+          description: Cuenta actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users/{userId}/password-reset:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Admin]
+      summary: Fija una nueva contraseña y revoca las sesiones de la cuenta (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordReset' }
+      responses:
+        '204': { description: Contraseña actualizada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/categories:
+    get:
+      tags: [Admin]
+      summary: Catálogo global de categorías (solo admin)
+      responses:
+        '200':
+          description: Categorías globales
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Crea una categoría global (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Categoría global creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+    patch:
+      tags: [Admin]
+      summary: Renombra o desactiva una categoría global (solo admin; nunca borra)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryUpdate' }
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/emulations:
+    post:
+      tags: [Admin]
+      summary: Inicia una emulación de solo lectura de un member o lead (solo admin; una abierta por admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmulationStart' }
+      responses:
+        '201':
+          description: Emulación abierta (registrada en auditoría)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmulationSession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/emulations/{emulationId}:
+    parameters:
+      - $ref: '#/components/parameters/EmulationId'
+    delete:
+      tags: [Admin]
+      summary: Termina la emulación abierta (única escritura permitida durante la emulación junto con logout)
+      responses:
+        '204': { description: Emulación terminada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /audit:
+    get:
+      tags: [Auditoría]
+      summary: Log de auditoría paginado y filtrable (solo admin)
+      parameters:
+        - $ref: '#/components/parameters/XTimezone'
+        - name: from
+          in: query
+          description: Desde (instante ISO-8601 con offset; se normaliza a UTC)
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Hasta (exclusivo)
+          schema: { type: string, format: date-time }
+        - name: entity
+          in: query
+          schema:
+            type: string
+            enum: [user, team, membership, invitation, sprint, card, category, team_category_activation, category_request, emulation_session]
+        - name: entityId
+          in: query
+          schema: { type: string }
+        - name: teamId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: actorId
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de entradas de auditoría (occurred_at DESC, id DESC)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: tablero_session
+
+  parameters:
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SprintId:
+      name: sprintId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CardId:
+      name: cardId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EmulationId:
+      name: emulationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Token:
+      name: token
+      in: path
+      required: true
+      description: Token plano del enlace de invitación (256 bits; solo viaja en la URL; en BD hay hash)
+      schema: { type: string, minLength: 20 }
+    XTimezone:
+      name: X-Timezone
+      in: header
+      required: false
+      description: Zona IANA (p. ej. America/Mexico_City) cuyo offset se emite en los date-time; si falta, zona del equipo (recursos de equipo) o UTC (resto)
+      schema: { type: string, example: America/Mexico_City }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+
+  responses:
+    Unauthorized:
+      description: Sin sesión válida (401)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: 'Rol sin permiso, ownership o EMULATION_READ_ONLY (403)'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Recurso inexistente o fuera del alcance del actor (404)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicto de estado (409)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Validación (422)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, examples: [NOT_FOUND] }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+
+    MembershipInfo:
+      type: object
+      required: [teamId, teamName, timezone, role]
+      properties:
+        teamId: { type: string, format: uuid }
+        teamName: { type: string }
+        timezone: { type: string, example: America/Mexico_City }
+        role: { type: string, enum: [member, lead] }
+
+    Me:
+      type: object
+      required: [id, email, isAdmin, memberships, emulation]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        isAdmin: { type: boolean }
+        memberships:
+          type: array
+          items: { $ref: '#/components/schemas/MembershipInfo' }
+        emulation:
+          anyOf:
+            - $ref: '#/components/schemas/EmulationSession'
+            - type: 'null'
+
+    Team:
+      type: object
+      required: [id, name, timezone, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        timezone: { type: string, example: America/Mexico_City }
+        createdAt: { type: string, format: date-time }
+
+    TeamCreate:
+      type: object
+      required: [name, timezone]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        timezone: { type: string, description: Zona IANA válida, example: America/Mexico_City }
+
+    TeamUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        timezone: { type: string }
+
+    User:
+      type: object
+      required: [id, email, isAdmin, isActive, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        isAdmin: { type: boolean }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    UserCreate:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 12 }
+        isAdmin: { type: boolean, default: false }
+
+    UserUpdate:
+      type: object
+      required: [isActive]
+      properties:
+        isActive: { type: boolean }
+
+    PasswordReset:
+      type: object
+      required: [newPassword]
+      properties:
+        newPassword: { type: string, format: password, minLength: 12 }
+
+    Membership:
+      type: object
+      required: [userId, teamId, role]
+      properties:
+        userId: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        role: { type: string, enum: [member, lead] }
+
+    LeadAssign:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string, format: uuid }
+
+    Invitation:
+      type: object
+      required: [id, teamId, email, status, expiresAt, createdAt, acceptedAt, revokedAt]
+      properties:
+        id: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, enum: [pending, accepted, revoked, expired] }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+
+    InvitationCreate:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+
+    InvitationCreated:
+      type: object
+      required: [invitation, inviteUrl]
+      properties:
+        invitation: { $ref: '#/components/schemas/Invitation' }
+        inviteUrl:
+          type: string
+          format: uri
+          description: Enlace con token de un solo uso; se devuelve solo en esta respuesta
+
+    InvitationPublic:
+      type: object
+      required: [email, teamName, status, expiresAt, accountExists, alreadyMember]
+      properties:
+        email: { type: string, format: email }
+        teamName: { type: string }
+        status: { type: string, enum: [pending, accepted, revoked, expired] }
+        expiresAt: { type: string, format: date-time }
+        accountExists: { type: boolean }
+        alreadyMember: { type: boolean }
+
+    InvitationAccept:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          minLength: 12
+          description: Obligatorio solo si el email no tiene cuenta (se crea la cuenta)
+
+    Sprint:
+      type: object
+      required: [id, teamId, number, state, origin, startOn, endOn, endsAt, startedAt, closedAt, closedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        number: { type: integer, minimum: 1 }
+        state: { type: string, enum: [scheduled, active, closed] }
+        origin: { type: string, enum: [lead, system] }
+        startOn: { type: string, format: date }
+        endOn: { type: [string, 'null'], format: date }
+        endsAt: { type: [string, 'null'], format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+        closedBy: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+
+    SprintCreate:
+      type: object
+      required: [startOn, endOn]
+      properties:
+        startOn: { type: string, format: date }
+        endOn: { type: string, format: date }
+
+    SprintUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        startOn: { type: string, format: date }
+        endOn:
+          type: [string, 'null']
+          format: date
+          description: null solo válido en el sprint temporal que aún no tiene fecha; fijar una fecha pasada hace que el job lo cierre en la siguiente evaluación
+
+    SprintCloseResult:
+      type: object
+      required: [closed, active, movedCards]
+      properties:
+        closed: { $ref: '#/components/schemas/Sprint' }
+        active: { $ref: '#/components/schemas/Sprint' }
+        movedCards: { type: integer, minimum: 0 }
+
+    SprintDetail:
+      type: object
+      required: [sprint, cards]
+      properties:
+        sprint: { $ref: '#/components/schemas/Sprint' }
+        cards:
+          type: array
+          items: { $ref: '#/components/schemas/Card' }
+
+    Board:
+      type: object
+      required: [teamId, role, sprint, nextSprint, cards, emulation]
+      properties:
+        teamId: { type: string, format: uuid }
+        role: { type: string, enum: [member, lead], description: Rol efectivo (del actor o del usuario emulado) }
+        sprint:
+          anyOf:
+            - $ref: '#/components/schemas/Sprint'
+            - type: 'null'
+        nextSprint:
+          anyOf:
+            - $ref: '#/components/schemas/Sprint'
+            - type: 'null'
+        cards:
+          type: array
+          items: { $ref: '#/components/schemas/Card' }
+        emulation:
+          anyOf:
+            - $ref: '#/components/schemas/EmulationSession'
+            - type: 'null'
+
+    Card:
+      type: object
+      required: [id, sprintId, title, description, column, position, assigneeId, assigneeEmail, categoryId, categoryName, blockedReason, previousColumn, createdBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        sprintId: { type: string, format: uuid }
+        title: { type: string, maxLength: 120 }
+        description: { type: [string, 'null'] }
+        column: { type: string, enum: [todo, in_progress, blocked, completed] }
+        position: { type: integer, minimum: 0 }
+        assigneeId: { type: [string, 'null'], format: uuid }
+        assigneeEmail: { type: [string, 'null'], format: email }
+        categoryId: { type: [string, 'null'], format: uuid }
+        categoryName: { type: [string, 'null'] }
+        blockedReason: { type: [string, 'null'] }
+        previousColumn: { type: [string, 'null'], enum: [todo, in_progress, null] }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CardCreate:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string }
+        assigneeId: { type: string, format: uuid, description: Solo lead; el member siempre queda asignado a sí mismo }
+        categoryId: { type: string, format: uuid, description: Debe estar disponible para el equipo }
+
+    CardUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: [string, 'null'] }
+        assigneeId: { type: [string, 'null'], format: uuid, description: Solo lead; miembro activo del equipo o null }
+        categoryId: { type: [string, 'null'], format: uuid, description: Disponible para el equipo o null }
+
+    CardMove:
+      type: object
+      required: [column]
+      properties:
+        column: { type: string, enum: [todo, in_progress, blocked, completed] }
+        position: { type: integer, minimum: 0, description: Sin position se añade al final }
+        reason: { type: string, minLength: 1, description: Obligatorio al entrar a blocked; prohibido para otras columnas }
+
+    Category:
+      type: object
+      required: [id, scope, teamId, name, isActive]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [global, team] }
+        teamId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        isActive: { type: boolean }
+
+    CategoryOption:
+      type: object
+      required: [id, scope, teamId, name, isActive, activated, available]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [global, team] }
+        teamId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        isActive: { type: boolean }
+        activated: { type: boolean, description: 'Para globales, si el equipo la activó' }
+        available: { type: boolean, description: Si el equipo puede elegirla hoy }
+
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+
+    CategoryUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        isActive: { type: boolean }
+
+    CategoryRequest:
+      type: object
+      required: [id, teamId, name, reason, status, requestedBy, createdAt, resolvedBy, resolvedAt, categoryId]
+      properties:
+        id: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        name: { type: string }
+        reason: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, approved, rejected] }
+        requestedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        resolvedBy: { type: [string, 'null'], format: uuid }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        categoryId: { type: [string, 'null'], format: uuid }
+
+    CategoryRequestCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        reason: { type: string, maxLength: 500 }
+
+    AuditEntry:
+      type: object
+      required: [id, occurredAt, actorKind, actorUserId, actorEmail, teamId, entity, entityId, action, before, after]
+      properties:
+        id: { type: integer, format: int64 }
+        occurredAt: { type: string, format: date-time }
+        actorKind: { type: string, enum: [user, system] }
+        actorUserId: { type: [string, 'null'], format: uuid }
+        actorEmail: { type: [string, 'null'], format: email }
+        teamId: { type: [string, 'null'], format: uuid }
+        entity: { type: string, enum: [user, team, membership, invitation, sprint, card, category, team_category_activation, category_request, emulation_session] }
+        entityId: { type: string }
+        action: { type: string, enum: [create, update, delete] }
+        before:
+          anyOf:
+            - type: object
+              additionalProperties: true
+            - type: 'null'
+        after:
+          anyOf:
+            - type: object
+              additionalProperties: true
+            - type: 'null'
+
+    AuditPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 200 }
+        total: { type: integer, minimum: 0 }
+
+    EmulationSession:
+      type: object
+      required: [id, adminUserId, targetUserId, targetEmail, startedAt, endedAt]
+      properties:
+        id: { type: string, format: uuid }
+        adminUserId: { type: string, format: uuid }
+        targetUserId: { type: string, format: uuid }
+        targetEmail: { type: string, format: email }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+
+    EmulationStart:
+      type: object
+      required: [targetUserId]
+      properties:
+        targetUserId: { type: string, format: uuid, description: Usuario no admin con al menos una membresía }

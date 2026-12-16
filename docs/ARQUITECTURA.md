@@ -1,0 +1,198 @@
+# Dossier técnico — P-01 · Tablero de tareas por estado
+
+> **Estado:** entregado 2026-12-16 · rol: architect.
+> **Insumos:** `index.md` (idea 1.0, checklist §6), `docs/PLAN.md` (P-01), `docs/ACLARACIONES.md` (D-01 a D-32, matriz §2, nota A-4 §7).
+> **Contrato:** `docs/openapi.yaml` (OpenAPI 3.1, `servers: /api`). Este dossier fija lo que el contrato no puede expresar (reglas de servidor, datos, topología, job).
+
+## 0. Decisiones de arquitectura (ADR) y alternativas rechazadas
+
+| ADR | Decisión | Alternativas rechazadas (razón) |
+|---|---|---|
+| ADR-01 | **4 servicios en origen único**: `proxy` (Caddy) → `/api` a `api` (.NET), resto a `web` (nginx con la SPA React); `api` → `db` (PostgreSQL). Solo el proxy expone puerto | API sirviendo la SPA desde `wwwroot` (2 servicios: acopla el build de UI al de API y mete el fallback de SPA en el backend); SPA y API en orígenes distintos con CORS (cookie de sesión `SameSite=None`, CORS con credenciales y superficie CSRF extra); proxy sirviendo los estáticos sin `web` (mezcla configuración de proxy con releases de UI) |
+| ADR-02 | **`sprints.ends_at` (instante UTC) persistido**: se calcula al crear/editar fechas o al cambiar la zona del equipo, en la misma transacción y con auditoría. El job solo compara `ends_at <= now()` | Calcularlo al vuelo en cada tick (conversión por fila y por tick; un cambio de tz de un equipo cambia el límite sin rastro); `endOn` como `timestamptz` a medianoche local (mueve el límite al día anterior y rompe "fecha inclusive") |
+| ADR-03 | **Job de autocierre = `BackgroundService` dentro de la API**, cada 30 s, idempotente, con `FOR UPDATE SKIP LOCKED` por equipo | `pg_cron` (extensión y configuración extra en BD); worker/contenedor aparte (servicio nuevo sin necesidad); cron del host (sale de compose y no es portable) |
+| ADR-04 | **Sesión opaca de servidor** (token aleatorio 256 bits, hash en `sessions`, cookie `HttpOnly`) | JWT en cookie (revocación inmediata al desactivar cuenta/sesión exige lista negra); cookie firmada sin estado (no revocable) |
+| ADR-05 | **Autorización centralizada**: un `Permission` enum + `PolicyService.Authorize(user, teamId, permission)`; deny-by-default por endpoint | `[Authorize(Roles=…)]` disperso por controlador (no expresa ownership ni emulación); OPA/Cedar como servicio (servicio nuevo) |
+| ADR-06 | **Auditoría en la capa de servicio con serializador por lista blanca** (`audit_log` append-only, trigger que bloquea UPDATE/DELETE) | Triggers de BD (no conocen al actor ni el antes/después de dominio en todos los casos); event sourcing (fuera de alcance de v1) |
+| ADR-07 | **Hash Argon2id** (librería mantenida; parámetros fijados en P-03) | PBKDF2 integrado (`PasswordHasher<T>`): sin dependencia pero sin dureza de memoria; bcrypt: longevidad/dependencia similar y peor frente a GPUs |
+| ADR-08 | **Hora**: BD/lógica en UTC (`timestamptz`); frontera front↔API en ISO-8601 con offset; `X-Timezone` (IANA) elige el offset emitido; por defecto zona del equipo o UTC | Devolver solo UTC `Z` (obliga al front a convertir y contradice A-4); guardar fechas locales por equipo (ambigüedad DST y en cambios de tz) |
+
+## 1. Contexto y restricciones
+
+- 32 decisiones de producto cerradas (`docs/ACLARACIONES.md`): N equipos, roles por membresía, admin fuera del tablero, bloqueo con motivo/origen, sprints con autocierre y temporal, categorías globales + equipo + solicitudes, auditoría de toda mutación, emulación solo lectura.
+- 45 celdas de autorización (15 acciones × 3 roles) → cada una tiene regla de servidor en §5.
+- Restricciones fijas: sin tiempo real (polling 30 s), sin correo saliente, Docker para pruebas, el admin nunca ve el tablero salvo emulando en solo lectura.
+- Lo que no esté en la checklist de `index.md` §6 queda fuera (ver §7 del idea).
+
+## 2. Topología y despliegue (ADR-01)
+
+```
+navegador
+   │  http://localhost:8080  (único origen)
+   ▼
+proxy (Caddy) ── /api/* ──────────────► api (.NET 10, :8080)
+   │                                        │  ├─ Npgsql/EF Core ─► db (PostgreSQL 18)
+   └── /* (SPA) ──► web (nginx)             │  └─ SprintAutoCloseJob (BackgroundService)
+                                            └─ sessions, audit, emulación (mismo proceso)
+```
+
+- **Servicios compose:** `db` (`postgres:18.7`, volumen `pgdata`, sin puerto al host), `api` (imagen .NET 10, sin puerto al host), `web` (nginx con el build de React 19.3), `proxy` (Caddy, único puerto publicado, `8080:80`). Red interna `backend`; `proxy` es el único en `edge`.
+- **Cookie `tablero_session`**: la emite `api`, la ve el navegador bajo el origen del proxy (`Path=/; HttpOnly; SameSite=Lax`); `Secure` en el perfil de producción (en compose local sobre http se desactiva solo con `COOKIE_SECURE=false`).
+- **Mismo origen ⇒** sin CORS; verificación de `Origin` en métodos mutantes (ver §9).
+- Variables: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (seed idempotente al arrancar), `ConnectionStrings__Default`, `COOKIE_SECURE`, `AUTOCLOSE_INTERVAL_SECONDS` (30 por defecto, solo pruebas).
+- **Versiones verificadas (2026-12-16):** .NET SDK **10.0.405** / runtime **10.0.16** (canal 10.0 LTS, soporte hasta 2028-11-14; `releases-index.json` oficial). React **19.3** (`react.dev/versions`). PostgreSQL **18.7** rama 18, soporte hasta 2030-11-14 (`postgresql.org/support/versioning`); 19.0 (2026-11-19) se rechaza por llevar menos de un mes. Etiquetas de `postgres:18.7`, `nginx` y `caddy` fijadas por digest en P-03.
+
+## 3. Modelo de datos
+
+Convenciones: ids `uuid` v7; fechas `timestamptz` en UTC; enums como `text` + `CHECK`; sin borrado físico salvo `sessions` (infra). **10 entidades + 1 asociación + 1 tabla de infraestructura = 12 tablas.**
+
+| Tabla | Columnas y reglas |
+|---|---|
+| `users` | `id`, `email` (minúsculas; único por `lower(email)`), `password_hash`, `is_admin` bool, `is_active` bool (desactivación; nunca se borra), `created_at`, `updated_at`. Regla de servicio: una cuenta admin no puede tener membresía |
+| `sessions` *(infra, no se audita)* | `id`, `user_id`→users, `token_hash` único (SHA-256 del token de cookie), `created_at`, `expires_at` (+12 h absolutas), `revoked_at` null |
+| `teams` | `id`, `name` (único por `lower(name)`), `timezone` (IANA, validado en app), `created_at`, `updated_at`. Regla de servicio: siempre ≥1 lead |
+| `memberships` | `id`, `team_id`→teams, `user_id`→users, `role` ∈ {`member`,`lead`}, `created_at`, `updated_at`; `UNIQUE(team_id,user_id)` |
+| `invitations` | `id`, `team_id`, `email` (minúsculas), `token_hash` único (SHA-256; el token plano solo viaja en el enlace, nunca se guarda ni se audita), `invited_by`→users, `created_at`, `expires_at` (+7 días), `accepted_at` null, `accepted_by`→users null, `revoked_at` null. Pendiente = `accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()`. Índice `(team_id, lower(email))`; la unicidad de pendiente la aplica el servicio (409) |
+| `sprints` | `id`, `team_id`, `number` int (`UNIQUE(team_id,number)`), `state` ∈ {`scheduled`,`active`,`closed`}, `origin` ∈ {`lead`,`system`}, `start_on` date, `end_on` date null, `ends_at` timestamptz null, `started_at` null, `closed_at` null, `closed_by`→users null, `created_by`→users null (null si `origin='system'`), `created_at`, `updated_at`. Índices únicos parciales: `UNIQUE(team_id) WHERE state='active'` y `UNIQUE(team_id) WHERE state='scheduled'`. Checks: `(end_on IS NULL) = (ends_at IS NULL)`; `origin='system'` es el único que admite `end_on NULL`; `state='closed'` exige `closed_at`; `state='scheduled'` exige `started_at NULL` |
+| `categories` | `id`, `team_id`→teams null (**null = global**), `name`, `is_active` bool, `created_by`, `created_at`, `updated_at`. Únicos parciales: `lower(name)` donde `team_id IS NULL`; `(team_id, lower(name))` donde `team_id IS NOT NULL`. Nunca se borra (se desactiva) |
+| `team_category_activations` | `team_id`, `category_id`, `activated_by`, `activated_at`; PK `(team_id, category_id)`; solo categorías globales (regla de servicio). Activación opt-in de D-29 |
+| `cards` | `id`, `sprint_id`→sprints, `title` varchar(120) no vacío, `description` null, `assignee_id`→users null (miembro activo del equipo), `column_key` ∈ {`todo`,`in_progress`,`blocked`,`completed`} default `todo`, `position` int, `category_id`→categories null, `blocked_reason` null, `previous_column` ∈ {`todo`,`in_progress`} null, `created_by`, `created_at`, `updated_at`. Check: `(column_key='blocked') = (blocked_reason IS NOT NULL AND previous_column IS NOT NULL)`. Índices `(sprint_id,column_key,position)`, `(assignee_id)`. Sin DELETE en v1 |
+| `category_requests` | `id`, `team_id`, `requested_by`, `name`, `reason` null, `status` ∈ {`pending`,`approved`,`rejected`} default `pending`, `resolved_by` null, `resolved_at` null, `category_id`→categories null (solo si aprobada), `created_at`. Check de consistencia: `approved` ⇔ `category_id` y `resolved_at` presentes; `pending` ⇔ sin resolver. Índice `(team_id,status)` |
+| `audit_log` | `id` bigint identity, `occurred_at` timestamptz default UTC, `actor_kind` ∈ {`user`,`system`}, `actor_user_id` null (obligatorio si `user`), `team_id` null, `entity` (lista §7), `entity_id` text, `action` ∈ {`create`,`update`,`delete`}, `before` jsonb null, `after` jsonb null. Índices `(occurred_at DESC)`, `(entity,entity_id)`, `(team_id)`. Trigger que rechaza UPDATE/DELETE |
+| `emulation_sessions` | `id`, `admin_user_id`, `target_user_id`, `started_at`, `ended_at` null. `UNIQUE(admin_user_id) WHERE ended_at IS NULL` (una abierta por admin) |
+
+**Restricciones que son regla de servicio, no de tabla** (documentadas para que P-17 las pruebe): ≥1 lead por equipo; cuenta admin sin membresía; el email de una invitación no puede ser de una cuenta admin; un miembro solo se asigna a tarjetas si pertenece (activo) al equipo; la categoría de una tarjeta pertenece al catálogo *disponible* del equipo; transiciones de columna (§5).
+
+## 4. Ciclo de vida del sprint y job de autocierre (ADR-02, ADR-03)
+
+**Estados:** `scheduled → active → closed`. `closed` es irreversible en v1.
+
+- **Crear (lead):** `POST /teams/{teamId}/sprints {startOn, endOn}`. Validación: `endOn ≥ startOn` y `ends_at > now()` (ver §6). Si el equipo no tiene activo → queda `active` con `started_at = now()`; si tiene activo → queda `scheduled` (409 si ya hay uno).
+- **Programado → activo:** al cerrarse el activo (manual o automático), el programado pasa a `active` en ese instante; `started_at = now()` y `start_on` se sobrescribe con la fecha local del equipo en ese momento; `end_on/ends_at` no cambian. Si su `ends_at` ya pasó, el job lo cerrará en el siguiente tick.
+- **Cierre sin programado:** se crea un **sprint temporal**: `number = max+1`, `origin='system'`, `state='active'`, `start_on = fecha local de hoy`, `end_on = NULL`, `ends_at = NULL`, `created_by = NULL`. Sin `ends_at`, el job no lo toca y solo el lead puede cerrarlo. El lead le fija/cambia `end_on` por `PATCH`; en cuanto `ends_at ≤ now()` (aunque sea pasada) el job lo cierra en la siguiente evaluación.
+- **Editar (lead):** `PATCH /teams/{teamId}/sprints/{sprintId}` admite `startOn`/`endOn` en `active` o `scheduled`; `endOn: null` solo es válido si el sprint es temporal y aún no tiene fecha (nunca se puede volver a null). Al fijar una fecha se recalcula `ends_at`. No se valida "futuro" en el PATCH (D-31: una fecha pasada se cierra en la siguiente evaluación).
+- **Cerrar (manual, lead):** `POST …/sprints/{sprintId}/close` sobre el `active` (aunque no haya llegado su fecha). Mismo algoritmo que el job, con `closed_by = lead`.
+- **Algoritmo de cierre (una transacción por equipo):**
+  1. Bloquear el equipo y sus sprints (`FOR UPDATE`).
+  2. Localizar el siguiente: el `scheduled` si existe; si no, crear el temporal (punto anterior).
+  3. `UPDATE cards SET sprint_id = siguiente.id WHERE sprint_id = activo.id AND column_key <> 'completed'` — conserva `column_key`, `position`, `blocked_reason`, `previous_column` (un bloqueado pasa bloqueado, en "la misma columna"). Cada tarjeta movida deja fila de auditoría.
+  4. Activo: `state='closed'`, `closed_at=now()`, `closed_by` (lead o null si es job).
+  5. Si se creó el temporal, también se audita su `create`.
+  - Lo que queda en el cerrado son solo tarjetas `completed`: lectura permitida al lead (`GET …/sprints/{id}`), toda escritura rechazada (409 `SPRINT_CLOSED`).
+- **Job (`SprintAutoCloseJob`, ADR-03):** cada `AUTOCLOSE_INTERVAL_SECONDS` (30 s) busca `sprints WHERE state='active' AND ends_at IS NOT NULL AND ends_at <= now()` con `LIMIT … FOR UPDATE SKIP LOCKED`; por cada uno ejecuta el algoritmo; repite si el nuevo activo también está vencido (tope 50 cierres por equipo por tick). Varias instancias de la API son seguras por el bloqueo. Usa `TimeProvider` (reloj inyectable) para P-11/P-17.
+- **Cambio de zona horaria del equipo** (admin, `PATCH /admin/teams/{id}`): recalcula `ends_at` de los sprints `active`/`scheduled` con `end_on` en la misma transacción; el cambio de zona y los `ends_at` recalculados quedan auditados.
+
+## 5. Autorización: 45 celdas → regla de servidor (ADR-05)
+
+Chequeo `(usuario, equipo, rol)` con la membresía del actor en `{teamId}`. `admin` = flag global, sin membresía. Bajo emulación se evalúa al **usuario emulado** y solo para lecturas (§8).
+
+| # | Acción (matriz §2 de ACLARACIONES) | Endpoints | Regla de servidor |
+|---|---|---|---|
+| 1 | Ver tablero | `GET /teams/{t}/board`, `GET /cards/{id}` | member: solo `assignee_id = usuario`; lead: todas del equipo; admin: 403 (salvo emulación) |
+| 2 | Crear tarjeta | `POST /teams/{t}/cards` | member: `assigneeId` forzado a sí mismo; lead: `assigneeId` opcional (miembro activo del equipo); exige sprint activo |
+| 3 | Editar contenido | `PATCH /cards/{id}` | member: solo si es suya y sin tocar `assigneeId`; lead: cualquiera del equipo |
+| 4 | Mover entre columnas | `POST /cards/{id}/move` | member: solo propias; lead: cualquiera; transiciones de la tabla siguiente |
+| 5 | Reasignar responsable | `PATCH /cards/{id}` con `assigneeId` | solo lead (o admin emulando a lead: lectura ⇒ 403) |
+| 6 | Bloquear / desbloquear | `POST /cards/{id}/move` con `column=blocked` / salida | member: propias; lead: cualquiera; `blocked` exige `reason` (400/422) y solo desde `todo`/`in_progress`; desbloquear solo a `previousColumn` y limpia `blockedReason`/`previousColumn` |
+| 7 | Gestionar sprints | `POST/PATCH /teams/{t}/sprints…`, `…/close`, `GET /teams/{t}/sprints` | solo lead del equipo |
+| 8 | Invitar miembro | `POST/GET/DELETE /teams/{t}/invitations…` | solo lead del equipo |
+| 9 | Dar de baja a un miembro | `DELETE /teams/{t}/members/{userId}` | solo lead; el objetivo debe ser `member` del equipo (a un lead lo revoca el admin); no puede dejar el equipo sin lead |
+| 10 | Crear equipo / nombrar o revocar lead | `/admin/teams…`, `/admin/teams/{t}/leads…` | solo admin |
+| 11 | Gestionar cuentas | `/admin/users…`, `…/password-reset` | solo admin |
+| 12 | Gestionar categorías | `/admin/categories…` (global, admin) · `/teams/{t}/categories…`, `/global-categories…`, `…/category-requests/{id}/approve|reject` (lead, su equipo) | admin: catálogo global; lead: categorías de su equipo, activación de globales, resolver solicitudes |
+| 13 | Leer log de auditoría | `GET /audit` | solo admin |
+| 14 | Emular a member/lead (solo lectura) | `POST /admin/emulations`, `DELETE /admin/emulations/{id}` + lecturas de tablero | solo admin; objetivo no admin y con membresía; una emulación abierta por admin; toda escritura bajo emulación 403 `EMULATION_READ_ONLY` salvo cerrar la emulación o logout |
+| 15 | Solicitar categoría | `POST /teams/{t}/category-requests` | solo `member` del equipo (el lead crea la categoría directo) |
+
+**Transiciones de columna de una tarjeta** (siempre en sprint activo y con permiso #4):
+
+| Desde \ Hacia | `todo` | `in_progress` | `blocked` | `completed` |
+|---|---|---|---|---|
+| `todo` | reordenar | sí | sí (exige `reason`) | sí |
+| `in_progress` | sí | reordenar | sí (exige `reason`) | sí |
+| `blocked` | solo si era el origen | solo si era el origen | no | solo si era el origen |
+| `completed` | sí | sí | **no** | reordenar |
+
+`completed` → otra columna = reabrir; permitido (no contradice ninguna decisión). `blocked` solo sale a `previousColumn`. `position`: entero; el servidor renumera en pasos de 1000 al insertar/mover; sin `position` se añade al final.
+
+**Convenciones de error:** 401 sin sesión; **404** si el recurso no existe o queda fuera del alcance del actor (equipo ajeno, tarjeta ajena no visible); **403** si está en el alcance pero el rol/ownership no permite la acción; **409** conflicto de estado; **422** validación. Formato `application/problem+json` (RFC 9457) con `code` estable (`AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `EMULATION_READ_ONLY`, `SPRINT_CLOSED`, `SPRINT_ALREADY_ACTIVE`, `SPRINT_ALREADY_SCHEDULED`, `LAST_LEAD_REQUIRED`, `ADMIN_NOT_MEMBER`, `INVITATION_PENDING`, `INVITATION_EXPIRED`, `INVITATION_USED`, `ALREADY_MEMBER`, `ADMIN_CANNOT_JOIN`, `CATEGORY_NOT_AVAILABLE`, `CATEGORY_NAME_DUPLICATE`, `REQUEST_NOT_PENDING`, `INVALID_TIMEZONE`, `NO_ACTIVE_SPRINT`, …).
+
+## 6. Convención horaria (A-4, ADR-08)
+
+- **Almacenamiento y lógica:** todo instante en UTC (`timestamptz`; en .NET `DateTimeOffset` en UTC). Nada de hora local en BD.
+- **Frontera front↔API:** todo instante viaja en ISO-8601 **con desplazamiento explícito** (p. ej. `2026-12-16T23:59:59.999-06:00`). El API acepta cualquier offset y lo normaliza a UTC.
+- **Offset emitido:** el cliente puede pedir la hora nativa con la cabecera `X-Timezone: <IANA>` (el front envía la suya; en vistas de equipo, la del equipo). Sin cabecera: recursos de equipo → zona del equipo; resto → UTC (`Z`). Se aplica igual en todos los `date-time` de las respuestas.
+- **Fechas de sprint:** `startOn`/`endOn` son fechas de calendario `YYYY-MM-DD` en la zona del equipo. `endsAt` es el instante en que expira `endOn`: **00:00 del día siguiente a `endOn` en la zona del equipo** (= todo el día `endOn` inclusive; equivale a "hasta 23:59:59.999 locales"). El job cierra en el primer tick con `now ≥ endsAt`.
+- **Ejemplo ida y vuelta (CST):** equipo `America/Mexico_City` (−06:00), `endOn = 2026-12-15` → `endsAt = 2026-12-16T00:00:00-06:00` = `2026-12-16T06:00:00Z`. El último minuto local es `23:59` = `05:59Z`; el primer instante en que el job ve el sprint vencido es `06:00:00Z`. En la UI: "15 dic, 23:59 (CST)".
+- En DST la zona resuelve el offset (p. ej. `America/Chicago`: −06:00 en invierno, −05:00 en verano); `ends_at` se recalcula si cambian fechas o zona.
+
+## 7. Auditoría y categorías (reglas que el contrato no expresa)
+
+**Auditoría (`audit_log`):**
+- Se audita **toda escritura de tablas de dominio**: `users` (sin secretos), `teams`, `memberships`, `invitations`, `sprints`, `cards`, `categories`, `team_category_activations`, `category_requests`, `emulation_sessions`. `sessions`/login/logout **no** son datos de dominio y no se auditan (D-23: los inicios de sesión exitosos no se registran).
+- `action`: `create` (`before = null`), `update` (`before`/`after`), `delete` (solo `memberships` al dar de baja/revocar; `after = null`). En `users`, un cambio/reseteo de contraseña se registra como `update` con `after: {"passwordChanged": true}` sin hash.
+- **Lista negra de campos en el serializador:** `password`, `password_hash`, `passwordHash`, `token`, `token_hash`, `tokenHash`, `session_id`, `token` de invitación. Prueba P-07/P-17: serializar el log completo y buscar hashes/tokens no debe encontrar ninguno.
+- Cierre de sprint: fila(s) de `sprint` + **una fila por tarjeta movida** (`before {sprintId}`, `after {sprintId}`). Si el cierre es del job: `actor_kind='system'`, `actor_user_id=null`; si es manual: `actor_kind='user'`.
+- Inicio de emulación = `create` de `emulation_session`; fin = `update` con `ended_at` (actor siempre el admin real).
+- La fila se escribe en la **misma transacción** que la mutación. `GET /audit`: solo admin, `page/pageSize` (máx. 200), filtros `from`, `to`, `entity`, `entityId`, `teamId`, `actorId`, orden `occurred_at DESC, id DESC`.
+
+**Categorías y solicitudes:**
+- Disponible(equipo) = `{globales activas con activación del equipo} ∪ {categorías del equipo activas}`. `categoryId` de una tarjeta solo puede ser una categoría *disponible*; máximo una (un FK). Al desactivar, las tarjetas existentes conservan `category_id` y el nombre se sigue mostrando; la categoría solo deja de ofrecerse.
+- Nombres únicos (case-insensitive): globales entre globales; de equipo entre las categorías de ese equipo **y** contra las disponibles del equipo. Validación al crear (409) y al aprobar una solicitud (409, la solicitud queda `pending`).
+- Solicitud: solo `member` la crea (nombre + motivo opcional); lead ve todas las del equipo, el member solo las propias; resolver solo `pending` (409 `REQUEST_NOT_PENDING`); aprobar crea la categoría de equipo activa y enlaza `category_id`; rechazar no crea nada; no vencen.
+
+## 8. Emulación (solo lectura)
+
+- `POST /admin/emulations {targetUserId}` → sesión abierta (409 si el admin ya tiene una; 400 si el objetivo es admin o no tiene membresías). `DELETE /admin/emulations/{id}` la cierra; `POST /auth/logout` también la cierra. Ambas dejan fila de auditoría.
+- Con emulación abierta (`Me.emulation != null`): las **lecturas de tablero** (`GET /teams/{t}/board`, `GET /teams/{t}/sprints…`, `GET /cards/{id}`) se resuelven con las membresías del **emulado** (404 si el emulado no pertenece a ese equipo). Las demás lecturas del admin siguen siendo de admin.
+- **Toda** petición mutante (POST/PATCH/PUT/DELETE) con emulación abierta → 403 `EMULATION_READ_ONLY`, salvo `DELETE /admin/emulations/{id}` y `POST /auth/logout`. No hay escrituras "como el emulado": por eso el log no necesita doble actor.
+- No requiere contraseña del emulado, no crea sesión de él y no se puede emular a otro admin.
+
+## 9. Seguridad (base para P-18)
+
+- **Contraseñas:** Argon2id (ADR-07); nunca se registran ni se devuelven.
+- **Sesión:** token opaco 256 bits (base64url) en cookie `HttpOnly`, `SameSite=Lax`, `Secure` en producción; en BD solo SHA-256; 12 h absolutas; se revoca al desactivar cuenta, resetear contraseña o hacer logout; el logout también cierra emulación abierta.
+- **Invitaciones:** token 256 bits en el enlace, solo hash en BD, un solo uso (`accepted_at`), 7 días; el enlace se devuelve **una sola vez** en la respuesta del `POST` (no se puede releer; si se pierde, el lead revoca y crea otra); la página pública solo muestra email, nombre del equipo, estado y si existe cuenta.
+- **CSRF:** `SameSite=Lax` + validación de cabecera `Origin` en métodos mutantes (debe coincidir con el origen del proxy); sin CORS.
+- **No enumeración:** login genérico 401; invitación inválida/vencida/usada → 404/409 sin revelar si el email existe.
+- **Cabeceras (las añade el proxy):** `X-Content-Type-Options`, `Referrer-Policy`, CSP básica para la SPA, HSTS en producción.
+- No se registran valores sensibles en logs de aplicación.
+
+## 10. Decisiones de arquitectura tomadas al no estar fijadas (revisables por el master)
+
+| # | Decisión | Reversibilidad |
+|---|---|---|
+| AD-01 | `sessions`/login no se auditan (sí se audita la emulación) | Baja (añadir filas no rompe contrato) |
+| AD-02 | Revocar lead = eliminar su membresía (no queda como member); asignar lead a un member existente = ascenderlo | Baja (cambio de regla, no de esquema) |
+| AD-03 | Un lead solo da de baja a `member`; revocar leads es del admin | Baja |
+| AD-04 | `POST /admin/users` acepta `isAdmin` (falso por defecto); `PATCH` solo `isActive`; no hay cambio de admin posterior | Baja |
+| AD-05 | Categorías nunca se borran; desactivar siempre se permite; renombrar no cambia la tarjeta (referencia por id) | Baja |
+| AD-06 | No hay `DELETE` de tarjetas en v1 | Media si se quisiera (añadir endpoint + auditoría) |
+| AD-07 | `PATCH` de sprint acepta fechas pasadas (el job cierra); la validación "futuro" solo aplica al crear/programar | Baja |
+| AD-08 | Primer sprint (sin activo) queda activo al crearse con `started_at=now()` | Baja |
+| AD-09 | El programado sobrescribe `start_on` con la fecha local de su activación | Baja |
+| AD-10 | Reordenar tarjetas: `position` entero en pasos de 1000, servidor renumera, last-write-wins | Baja |
+| AD-11 | Invitación pendiente duplicada = 409; se revoca y se crea otra; no hay índice parcial único | Baja |
+| AD-12 | Emulación = estado en servidor (no cabecera); bloquea todas las escrituras salvo cerrar emulación/logout | Baja |
+| AD-13 | `X-Timezone` (IANA) elige el offset emitido; por defecto zona del equipo o UTC | Baja |
+| AD-14 | Job cada 30 s; cierre efectivo en el primer tick con `now ≥ ends_at` (latencia ≤ 30 s tras el límite) | Baja (`AUTOCLOSE_INTERVAL_SECONDS`) |
+| AD-15 | Cookies: sesión 12 h absolutas; sin "recordarme" | Baja |
+| AD-16 | Sin SMTP: el enlace de invitación se muestra una vez en la respuesta del `POST` al lead | Baja (si hay SMTP después, se añade envío) |
+
+## 11. Consecuencias y documentos afectados
+
+| Documento / subtarea | Qué cambia con este dossier |
+|---|---|
+| `docs/openapi.yaml` | Nuevo contrato (33 operaciones); fuente para P-04 a P-16; P-17 lo usa como oráculo |
+| `docs/PLAN.md` | P-01 entregado salvo el validador OpenAPI (no ejecutado por el architect); P-02 debe crear **12 tablas** (10 entidades + activación + `sessions`); P-03 compose de 4 servicios (ADR-01); P-10 (job) = `BackgroundService` en la API (ADR-03); P-11/P-17 usan el ejemplo CST de §6; P-13 a P-16 usan `X-Timezone` y `Me.emulation` |
+| `docs/ACLARACIONES.md` | Sin decisiones nuevas; §7 (A-4) queda implementada por §6 y ADR-08 |
+| `index.md` | Sin cambios; checklist §6 intacta (P-19 la verifica) |
+| Coste | 4 servicios + proxy en compose (ADR-01); job en proceso (sin servicio extra); Argon2id añade una dependencia NuGet |
+| Reversibilidad | Topología 4→2 servicios: cambiar `docker-compose` y mover build SPA a `wwwroot` (sin tocar API); ADR-02/03: `ends_at` se puede recalcular o mover el job a cron sin cambiar contrato |
+
+## 12. Aceptación de P-01
+
+- [x] Dossier en `docs/` con OpenAPI, modelo de 10 entidades, 45 celdas con regla de servidor, topología de 4 servicios y origen único de cookie.
+- [x] El contrato declara formato de fecha en la frontera (ISO-8601 con offset), almacenamiento en UTC, `X-Timezone` y ejemplo CST ida y vuelta (§6).
+- [x] Alternativas rechazadas con razón (ADR-01 a ADR-08).
+- [ ] **Validación formal del OpenAPI** con un validador (`npx @redocly/cli lint docs/openapi.yaml` o Spectral): primer comando de P-03; este rol no ejecuta shell. El archivo se revisó a mano contra OpenAPI 3.1.
