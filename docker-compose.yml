@@ -1,0 +1,69 @@
+name: tablero
+
+services:
+  db:
+    image: postgres:18.7@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tablero
+      POSTGRES_USER: tablero
+      POSTGRES_PASSWORD: tablero_dev_password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/migrations/0001_schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./db/seed/dev_seed.sql:/docker-entrypoint-initdb.d/20-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tablero -d tablero"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - backend
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin-dev-password
+      ConnectionStrings__Default: Host=db;Port=5432;Database=tablero;Username=tablero;Password=tablero_dev_password
+      COOKIE_SECURE: "false"
+      AUTOCLOSE_INTERVAL_SECONDS: "30"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - backend
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api
+      - web
+    networks:
+      - edge
+      - backend
+
+networks:
+  edge:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:

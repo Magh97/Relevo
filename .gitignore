@@ -1,0 +1,27 @@
+# .NET
+bin/
+obj/
+*.user
+
+# Node / Vite
+node_modules/
+dist/
+
+# Entorno y secretos locales
+.env
+.env.*
+!.env.example
+
+# Datos locales de PostgreSQL (si se monta como bind)
+.pgdata/
+pgdata/
+
+# Editores y sistema operativo
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
