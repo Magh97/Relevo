@@ -3,6 +3,7 @@ using Npgsql;
 using Tablero.Api.Admin;
 using Tablero.Api.Audit;
 using Tablero.Api.Auth;
+using Tablero.Api.Cards;
 using Tablero.Api.Categories;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
@@ -146,6 +147,7 @@ InvitationEndpoints.Map(app);
 SprintEndpoints.Map(app);
 CategoryEndpoints.Map(app);
 CategoryRequestEndpoints.Map(app);
+CardEndpoints.Map(app);
 AuditEndpoints.Map(app);
 
 app.Run();
