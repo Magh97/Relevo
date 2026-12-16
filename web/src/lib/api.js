@@ -1,0 +1,147 @@
+export class ApiError extends Error {
+  constructor(problem) {
+    super(problem.title || problem.code || 'Error de la API');
+    this.name = 'ApiError';
+    this.status = problem.status ?? 0;
+    this.code = problem.code ?? null;
+    this.title = problem.title ?? '';
+    this.detail = problem.detail ?? '';
+    this.errors = Array.isArray(problem.errors) ? problem.errors : [];
+    this.contentType = problem.contentType ?? '';
+  }
+}
+
+export async function apiRequest(path, { method = 'GET', body, signal, headers = {} } = {}) {
+  const requestHeaders = { Accept: 'application/json', ...headers };
+  const options = { method, credentials: 'same-origin', headers: requestHeaders, signal };
+  if (body !== undefined) {
+    requestHeaders['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+
+  let response;
+  try {
+    response = await fetch(`/api${path}`, options);
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new ApiError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      title: 'No fue posible conectar con el servidor.',
+      detail: error?.message || 'Error de red',
+    });
+  }
+
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = raw;
+    }
+  }
+
+  if (response.ok) return data;
+
+  const contentType = response.headers?.get?.('content-type') || '';
+  const problem = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  throw new ApiError({
+    status: Number.isFinite(Number(problem.status)) ? Number(problem.status) : response.status,
+    code: typeof problem.code === 'string' ? problem.code : `HTTP_${response.status}`,
+    title: typeof problem.title === 'string' ? problem.title : '',
+    detail: typeof problem.detail === 'string' ? problem.detail : '',
+    errors: Array.isArray(problem.errors) ? problem.errors : [],
+    contentType,
+  });
+}
+
+const ERROR_MESSAGES = {
+  AUTH_REQUIRED: {
+    title: 'La sesión expiró.',
+    text: 'Inicie sesión nuevamente para continuar.',
+  },
+  INVALID_CREDENTIALS: {
+    title: 'El correo o la contraseña no son correctos.',
+    text: 'Verifique los datos e intente nuevamente.',
+  },
+  VALIDATION_ERROR: {
+    title: 'Los datos proporcionados no son válidos.',
+    text: 'Revise los campos marcados e intente nuevamente.',
+  },
+  EMAIL_MISMATCH: {
+    title: 'La sesión activa corresponde a otro correo.',
+    text: 'Cierre sesión e inicie con el correo de la invitación.',
+  },
+  ADMIN_CANNOT_JOIN: {
+    title: 'Una cuenta de administración no puede unirse a un equipo.',
+    text: 'Utilice una cuenta de miembro o lead para aceptar la invitación.',
+  },
+  ALREADY_MEMBER: {
+    title: 'La cuenta ya pertenece a este equipo.',
+    text: 'Puede ingresar al tablero desde la navegación principal.',
+  },
+  INVITATION_PENDING: {
+    title: 'Ya existe una invitación pendiente.',
+    text: 'Comparta el enlace pendiente o revóquelo antes de crear otro.',
+  },
+  INVITATION_EXPIRED: {
+    title: 'La invitación venció.',
+    text: 'Solicite una nueva invitación al lead del equipo.',
+  },
+  INVITATION_REVOKED: {
+    title: 'La invitación fue revocada.',
+    text: 'Solicite una nueva invitación al lead del equipo.',
+  },
+  INVITATION_USED: {
+    title: 'La invitación ya fue utilizada.',
+    text: 'El enlace es de un solo uso. Si ya pertenece al equipo, inicie sesión.',
+  },
+  NOT_FOUND: {
+    title: 'El recurso solicitado no está disponible.',
+    text: 'Verifique el enlace o solicite uno nuevo.',
+  },
+  FORBIDDEN: {
+    title: 'No tiene permisos para realizar esta acción.',
+    text: 'Si cree que es un error, contacte al lead del equipo o a administración.',
+  },
+  EMULATION_READ_ONLY: {
+    title: 'Esta acción no está disponible durante la emulación.',
+    text: 'La emulación es de solo lectura. Cierre la emulación para realizar cambios.',
+  },
+  TARGET_NOT_ELIGIBLE: {
+    title: 'La cuenta seleccionada no es elegible.',
+    text: 'Debe estar activa, no ser administradora y pertenecer al menos a un equipo.',
+  },
+  NETWORK_ERROR: {
+    title: 'No fue posible conectar con el servidor.',
+    text: 'Revise la conexión e intente nuevamente.',
+  },
+};
+
+export function describeError(error) {
+  const status = error?.status ?? 0;
+  const code = error?.code || 'ERROR';
+  const mapped = ERROR_MESSAGES[code];
+  const title = mapped?.title || error?.title || 'No fue posible completar la operación.';
+  const text = mapped?.text || error?.detail || 'Intente nuevamente.';
+
+  const detailParts = [];
+  if (status) detailParts.push(String(status));
+  detailParts.push(code);
+  const contentType = error?.contentType || '';
+  if (contentType.includes('problem+json') || (error instanceof ApiError && status > 0)) {
+    detailParts.push('application/problem+json');
+  }
+  let detail = detailParts.join(' · ');
+  if (error?.detail) detail += ` — ${error.detail}`;
+
+  return {
+    title,
+    text,
+    detail,
+    code,
+    status,
+    errors: Array.isArray(error?.errors) ? error.errors : [],
+  };
+}
