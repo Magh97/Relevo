@@ -1,4 +1,5 @@
 using Npgsql;
+using Tablero.Api.Audit;
 using Tablero.Api.Security;
 
 namespace Tablero.Api.Auth;
@@ -53,9 +54,10 @@ public sealed class AdminSeeder
         }
 
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         await using (var exists = new NpgsqlCommand(
-            "SELECT 1 FROM users WHERE lower(email) = @email LIMIT 1", connection))
+            "SELECT 1 FROM users WHERE lower(email) = @email LIMIT 1", connection, transaction))
         {
             exists.Parameters.AddWithValue("email", email);
             if (await exists.ExecuteScalarAsync(cancellationToken) is not null)
@@ -67,19 +69,40 @@ public sealed class AdminSeeder
 
         var passwordHash = _passwordHasher.Hash(password);
 
+        Guid userId;
         await using (var insert = new NpgsqlCommand(
             """
             INSERT INTO users (email, password_hash, is_admin, is_active)
             VALUES (@email, @passwordHash, true, true)
             ON CONFLICT DO NOTHING
-            """, connection))
+            RETURNING id
+            """, connection, transaction))
         {
             insert.Parameters.AddWithValue("email", email);
             insert.Parameters.AddWithValue("passwordHash", passwordHash);
-            var inserted = await insert.ExecuteNonQueryAsync(cancellationToken);
-            _logger.LogInformation(inserted > 0
-                ? "Admin semilla creado."
-                : "Admin semilla ya existe; no se modifica.");
+            var inserted = await insert.ExecuteScalarAsync(cancellationToken);
+            if (inserted is null)
+            {
+                _logger.LogInformation("Admin semilla ya existe; no se modifica.");
+                return;
+            }
+
+            userId = (Guid)inserted;
         }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.System(),
+            teamId: null,
+            AuditEntities.User,
+            userId.ToString(),
+            AuditAction.Create,
+            before: null,
+            after: new { email, isAdmin = true, isActive = true },
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("Admin semilla creado.");
     }
 }

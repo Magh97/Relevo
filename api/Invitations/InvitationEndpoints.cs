@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Npgsql;
 using Tablero.Api.Admin;
+using Tablero.Api.Audit;
 using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Security;
@@ -236,6 +237,18 @@ internal static class InvitationEndpoints
             invitation = ReadInvitation(reader);
         }
 
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(auth.User!.UserId),
+            teamId: auth.TeamId,
+            AuditEntities.Invitation,
+            invitation.Id.ToString(),
+            AuditAction.Create,
+            before: null,
+            after: new { teamId = auth.TeamId, email = invitation.Email, status = invitation.Status },
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
 
         var baseUrl = configuration["PUBLIC_BASE_URL"];
@@ -271,10 +284,11 @@ internal static class InvitationEndpoints
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         Guid id;
+        string? email = null;
         string? status = null;
         await using (var select = new NpgsqlCommand(
             """
-            SELECT i.id,
+            SELECT i.id, i.email,
                    CASE WHEN i.accepted_at IS NOT NULL THEN 'accepted'
                         WHEN i.revoked_at IS NOT NULL THEN 'revoked'
                         WHEN i.expires_at <= now() THEN 'expired'
@@ -290,7 +304,8 @@ internal static class InvitationEndpoints
             if (await reader.ReadAsync(cancellationToken))
             {
                 id = reader.GetGuid(0);
-                status = reader.GetString(1);
+                email = reader.GetString(1);
+                status = reader.GetString(2);
             }
             else
             {
@@ -321,13 +336,28 @@ internal static class InvitationEndpoints
                 "La invitación ya está revocada o expirada.");
         }
 
+        DateTime revokedAt;
         await using (var update = new NpgsqlCommand(
-            "UPDATE invitations SET revoked_at = now() WHERE id = @id AND revoked_at IS NULL",
+            "UPDATE invitations SET revoked_at = now() WHERE id = @id AND revoked_at IS NULL RETURNING revoked_at",
             connection, transaction))
         {
             update.Parameters.AddWithValue("id", id);
-            await update.ExecuteNonQueryAsync(cancellationToken);
+            await using var reader = await update.ExecuteReaderAsync(cancellationToken);
+            await reader.ReadAsync(cancellationToken);
+            revokedAt = reader.GetFieldValue<DateTimeOffset>(0).UtcDateTime;
         }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(auth.User!.UserId),
+            teamId: auth.TeamId,
+            AuditEntities.Invitation,
+            id.ToString(),
+            AuditAction.Update,
+            before: new { teamId = auth.TeamId, email = email!, status = "pending" },
+            after: new { teamId = auth.TeamId, email = email!, status = "revoked", revokedAt },
+            cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();
@@ -513,22 +543,26 @@ internal static class InvitationEndpoints
                 storedEmail = reader.GetString(1);
             }
 
+            Guid newMembershipId;
             await using (var insertMembership = new NpgsqlCommand(
-                "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'member')",
+                "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'member') RETURNING id",
                 connection, transaction))
             {
                 insertMembership.Parameters.AddWithValue("teamId", teamId);
                 insertMembership.Parameters.AddWithValue("userId", newUserId);
-                await insertMembership.ExecuteNonQueryAsync(cancellationToken);
+                newMembershipId = (Guid)(await insertMembership.ExecuteScalarAsync(cancellationToken))!;
             }
 
+            DateTime acceptedAt;
             await using (var updateInvitation = new NpgsqlCommand(
-                "UPDATE invitations SET accepted_at = now(), accepted_by = @userId WHERE id = @invitationId",
+                "UPDATE invitations SET accepted_at = now(), accepted_by = @userId WHERE id = @invitationId RETURNING accepted_at",
                 connection, transaction))
             {
                 updateInvitation.Parameters.AddWithValue("userId", newUserId);
                 updateInvitation.Parameters.AddWithValue("invitationId", invitationId);
-                await updateInvitation.ExecuteNonQueryAsync(cancellationToken);
+                await using var reader = await updateInvitation.ExecuteReaderAsync(cancellationToken);
+                await reader.ReadAsync(cancellationToken);
+                acceptedAt = reader.GetFieldValue<DateTimeOffset>(0).UtcDateTime;
             }
 
             var sessionToken = SessionTokens.Generate();
@@ -543,6 +577,41 @@ internal static class InvitationEndpoints
                 insertSession.Parameters.AddWithValue("tokenHash", sessionTokenHash);
                 await insertSession.ExecuteNonQueryAsync(cancellationToken);
             }
+
+            var acceptActor = AuditActor.User(newUserId);
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                acceptActor,
+                teamId: null,
+                AuditEntities.User,
+                newUserId.ToString(),
+                AuditAction.Create,
+                before: null,
+                after: new { email = storedEmail, isAdmin = false, isActive = true },
+                cancellationToken);
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                acceptActor,
+                teamId: teamId,
+                AuditEntities.Membership,
+                newMembershipId.ToString(),
+                AuditAction.Create,
+                before: null,
+                after: new { teamId, userId = newUserId, role = "member" },
+                cancellationToken);
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                acceptActor,
+                teamId: teamId,
+                AuditEntities.Invitation,
+                invitationId.ToString(),
+                AuditAction.Update,
+                before: new { teamId, email, status = "pending" },
+                after: new { teamId, email, status = "accepted", acceptedAt, acceptedBy = newUserId },
+                cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
 
@@ -594,23 +663,51 @@ internal static class InvitationEndpoints
             }
         }
 
+        Guid existingMembershipId;
         await using (var insertMembership = new NpgsqlCommand(
-            "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'member')",
+            "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'member') RETURNING id",
             connection, transaction))
         {
             insertMembership.Parameters.AddWithValue("teamId", teamId);
             insertMembership.Parameters.AddWithValue("userId", existingUserId.Value);
-            await insertMembership.ExecuteNonQueryAsync(cancellationToken);
+            existingMembershipId = (Guid)(await insertMembership.ExecuteScalarAsync(cancellationToken))!;
         }
 
+        DateTime existingAcceptedAt;
         await using (var updateInvitation = new NpgsqlCommand(
-            "UPDATE invitations SET accepted_at = now(), accepted_by = @userId WHERE id = @invitationId",
+            "UPDATE invitations SET accepted_at = now(), accepted_by = @userId WHERE id = @invitationId RETURNING accepted_at",
             connection, transaction))
         {
             updateInvitation.Parameters.AddWithValue("userId", existingUserId.Value);
             updateInvitation.Parameters.AddWithValue("invitationId", invitationId);
-            await updateInvitation.ExecuteNonQueryAsync(cancellationToken);
+            await using var reader = await updateInvitation.ExecuteReaderAsync(cancellationToken);
+            await reader.ReadAsync(cancellationToken);
+            existingAcceptedAt = reader.GetFieldValue<DateTimeOffset>(0).UtcDateTime;
         }
+
+        var existingActor = AuditActor.User(currentUser.UserId);
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            existingActor,
+            teamId: teamId,
+            AuditEntities.Membership,
+            existingMembershipId.ToString(),
+            AuditAction.Create,
+            before: null,
+            after: new { teamId, userId = existingUserId.Value, role = "member" },
+            cancellationToken);
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            existingActor,
+            teamId: teamId,
+            AuditEntities.Invitation,
+            invitationId.ToString(),
+            AuditAction.Update,
+            before: new { teamId, email, status = "pending" },
+            after: new { teamId, email, status = "accepted", acceptedAt = existingAcceptedAt, acceptedBy = existingUserId.Value },
+            cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -668,6 +765,18 @@ internal static class InvitationEndpoints
             delete.Parameters.AddWithValue("id", membershipId);
             await delete.ExecuteNonQueryAsync(cancellationToken);
         }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(auth.User!.UserId),
+            teamId: auth.TeamId,
+            AuditEntities.Membership,
+            membershipId.ToString(),
+            AuditAction.Delete,
+            before: new { teamId = auth.TeamId, userId = targetGuid, role },
+            after: null,
+            cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();

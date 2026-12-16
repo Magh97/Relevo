@@ -1,4 +1,6 @@
 using Npgsql;
+using Tablero.Api.Audit;
+using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 
 namespace Tablero.Api.Admin;
@@ -34,6 +36,12 @@ internal static class AdminTeamEndpoints
         NpgsqlDataSource dataSource,
         CancellationToken cancellationToken)
     {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         var (dto, bodyError) = await ApiJson.ReadBodyAsync<TeamCreateDto>(httpContext);
         if (bodyError is not null)
         {
@@ -64,18 +72,38 @@ internal static class AdminTeamEndpoints
         try
         {
             await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-            await using var insert = new NpgsqlCommand(
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+            TeamResponse team;
+            await using (var insert = new NpgsqlCommand(
                 """
                 INSERT INTO teams (name, timezone)
                 VALUES (@name, @timezone)
                 RETURNING id, name, timezone, created_at
-                """, connection);
-            insert.Parameters.AddWithValue("name", name!);
-            insert.Parameters.AddWithValue("timezone", timezone);
+                """, connection, transaction))
+            {
+                insert.Parameters.AddWithValue("name", name!);
+                insert.Parameters.AddWithValue("timezone", timezone);
 
-            await using var reader = await insert.ExecuteReaderAsync(cancellationToken);
-            await reader.ReadAsync(cancellationToken);
-            return Results.Json(AdminHelpers.ReadTeam(reader), statusCode: StatusCodes.Status201Created);
+                await using var reader = await insert.ExecuteReaderAsync(cancellationToken);
+                await reader.ReadAsync(cancellationToken);
+                team = AdminHelpers.ReadTeam(reader);
+            }
+
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: null,
+                AuditEntities.Team,
+                team.Id.ToString(),
+                AuditAction.Create,
+                before: null,
+                after: new { name = team.Name, timezone = team.Timezone },
+                cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Json(team, statusCode: StatusCodes.Status201Created);
         }
         catch (PostgresException ex) when (AdminHelpers.IsUniqueViolation(ex, AdminHelpers.TeamNameUniqueIndex))
         {
@@ -93,6 +121,12 @@ internal static class AdminTeamEndpoints
         NpgsqlDataSource dataSource,
         CancellationToken cancellationToken)
     {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid))
         {
             return ApiProblems.NotFound("Equipo no encontrado.");
@@ -175,21 +209,80 @@ internal static class AdminTeamEndpoints
                 await update.ExecuteNonQueryAsync(cancellationToken);
             }
 
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: null,
+                AuditEntities.Team,
+                id.ToString(),
+                AuditAction.Update,
+                before: new { name = currentName, timezone = currentTimezone },
+                after: new { name = finalName, timezone = finalTimezone },
+                cancellationToken);
+
             if (!string.Equals(finalTimezone, currentTimezone, StringComparison.Ordinal))
             {
-                // Misma transacción: recalcula el instante de cierre de los sprints activos/programados.
-                await using var recalculate = new NpgsqlCommand(
+                // Misma transacción: recalcula el instante de cierre de los sprints activos/programados
+                // y audita una fila por sprint afectado con {endsAt} antes/después.
+                var previousEnds = new Dictionary<Guid, DateTime>();
+                await using (var selectSprints = new NpgsqlCommand(
                     """
-                    UPDATE sprints
-                    SET ends_at = ((end_on + 1)::timestamp AT TIME ZONE @timezone),
-                        updated_at = now()
+                    SELECT id, ends_at
+                    FROM sprints
                     WHERE team_id = @teamId
                       AND state IN ('active', 'scheduled')
                       AND end_on IS NOT NULL
-                    """, connection, transaction);
-                recalculate.Parameters.AddWithValue("timezone", finalTimezone);
-                recalculate.Parameters.AddWithValue("teamId", id);
-                await recalculate.ExecuteNonQueryAsync(cancellationToken);
+                    ORDER BY id
+                    FOR UPDATE
+                    """, connection, transaction))
+                {
+                    selectSprints.Parameters.AddWithValue("teamId", id);
+                    await using var reader = await selectSprints.ExecuteReaderAsync(cancellationToken);
+                    while (await reader.ReadAsync(cancellationToken))
+                    {
+                        previousEnds[reader.GetGuid(0)] = reader.GetFieldValue<DateTimeOffset>(1).UtcDateTime;
+                    }
+                }
+
+                if (previousEnds.Count > 0)
+                {
+                    var updatedEnds = new List<(Guid Id, DateTime EndsAt)>();
+                    await using (var recalculate = new NpgsqlCommand(
+                        """
+                        UPDATE sprints
+                        SET ends_at = ((end_on + 1)::timestamp AT TIME ZONE @timezone),
+                            updated_at = now()
+                        WHERE team_id = @teamId
+                          AND state IN ('active', 'scheduled')
+                          AND end_on IS NOT NULL
+                        RETURNING id, ends_at
+                        """, connection, transaction))
+                    {
+                        recalculate.Parameters.AddWithValue("timezone", finalTimezone);
+                        recalculate.Parameters.AddWithValue("teamId", id);
+                        await using var reader = await recalculate.ExecuteReaderAsync(cancellationToken);
+                        while (await reader.ReadAsync(cancellationToken))
+                        {
+                            updatedEnds.Add((reader.GetGuid(0), reader.GetFieldValue<DateTimeOffset>(1).UtcDateTime));
+                        }
+                    }
+
+                    foreach (var (sprintId, endsAt) in updatedEnds)
+                    {
+                        await AuditWriter.WriteAsync(
+                            connection,
+                            transaction,
+                            AuditActor.User(actor.UserId),
+                            teamId: id,
+                            AuditEntities.Sprint,
+                            sprintId.ToString(),
+                            AuditAction.Update,
+                            before: new { endsAt = previousEnds[sprintId] },
+                            after: new { endsAt },
+                            cancellationToken);
+                    }
+                }
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -211,6 +304,12 @@ internal static class AdminTeamEndpoints
         NpgsqlDataSource dataSource,
         CancellationToken cancellationToken)
     {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid))
         {
             return ApiProblems.NotFound("Equipo no encontrado.");
@@ -302,20 +401,49 @@ internal static class AdminTeamEndpoints
 
         if (membershipId is not null)
         {
-            await using var promote = new NpgsqlCommand(
+            await using (var promote = new NpgsqlCommand(
                 "UPDATE memberships SET role = 'lead', updated_at = now() WHERE id = @id",
-                connection, transaction);
-            promote.Parameters.AddWithValue("id", membershipId.Value);
-            await promote.ExecuteNonQueryAsync(cancellationToken);
+                connection, transaction))
+            {
+                promote.Parameters.AddWithValue("id", membershipId.Value);
+                await promote.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: teamGuid,
+                AuditEntities.Membership,
+                membershipId.Value.ToString(),
+                AuditAction.Update,
+                before: new { teamId = teamGuid, userId = userGuid, role = "member" },
+                after: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+                cancellationToken);
         }
         else
         {
-            await using var insert = new NpgsqlCommand(
-                "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'lead')",
-                connection, transaction);
-            insert.Parameters.AddWithValue("teamId", teamGuid);
-            insert.Parameters.AddWithValue("userId", userGuid);
-            await insert.ExecuteNonQueryAsync(cancellationToken);
+            Guid newMembershipId;
+            await using (var insert = new NpgsqlCommand(
+                "INSERT INTO memberships (team_id, user_id, role) VALUES (@teamId, @userId, 'lead') RETURNING id",
+                connection, transaction))
+            {
+                insert.Parameters.AddWithValue("teamId", teamGuid);
+                insert.Parameters.AddWithValue("userId", userGuid);
+                newMembershipId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken))!;
+            }
+
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: teamGuid,
+                AuditEntities.Membership,
+                newMembershipId.ToString(),
+                AuditAction.Create,
+                before: null,
+                after: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+                cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -325,9 +453,16 @@ internal static class AdminTeamEndpoints
     private static async Task<IResult> RevokeLeadAsync(
         string teamId,
         string userId,
+        HttpContext httpContext,
         NpgsqlDataSource dataSource,
         CancellationToken cancellationToken)
     {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         if (!AdminHelpers.TryParseGuid(teamId, out var teamGuid)
             || !AdminHelpers.TryParseGuid(userId, out var userGuid))
         {
@@ -388,6 +523,18 @@ internal static class AdminTeamEndpoints
             delete.Parameters.AddWithValue("id", membershipId);
             await delete.ExecuteNonQueryAsync(cancellationToken);
         }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(actor.UserId),
+            teamId: teamGuid,
+            AuditEntities.Membership,
+            membershipId.ToString(),
+            AuditAction.Delete,
+            before: new { teamId = teamGuid, userId = userGuid, role = "lead" },
+            after: null,
+            cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();

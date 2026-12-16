@@ -1,4 +1,5 @@
 using Npgsql;
+using Tablero.Api.Audit;
 using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Security;
@@ -63,6 +64,12 @@ internal static class AdminUserEndpoints
         Argon2idPasswordHasher passwordHasher,
         CancellationToken cancellationToken)
     {
+        var actor = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (actor is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         var (dto, bodyError) = await ApiJson.ReadBodyAsync<UserCreateDto>(httpContext);
         if (bodyError is not null)
         {
@@ -108,19 +115,39 @@ internal static class AdminUserEndpoints
         try
         {
             await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-            await using var insert = new NpgsqlCommand(
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+            UserResponse created;
+            await using (var insert = new NpgsqlCommand(
                 """
                 INSERT INTO users (email, password_hash, is_admin, is_active)
                 VALUES (@email, @passwordHash, @isAdmin, true)
                 RETURNING id, email, is_admin, is_active, created_at
-                """, connection);
-            insert.Parameters.AddWithValue("email", email!);
-            insert.Parameters.AddWithValue("passwordHash", passwordHash);
-            insert.Parameters.AddWithValue("isAdmin", isAdmin);
+                """, connection, transaction))
+            {
+                insert.Parameters.AddWithValue("email", email!);
+                insert.Parameters.AddWithValue("passwordHash", passwordHash);
+                insert.Parameters.AddWithValue("isAdmin", isAdmin);
 
-            await using var reader = await insert.ExecuteReaderAsync(cancellationToken);
-            await reader.ReadAsync(cancellationToken);
-            return Results.Json(AdminHelpers.ReadUser(reader), statusCode: StatusCodes.Status201Created);
+                await using var reader = await insert.ExecuteReaderAsync(cancellationToken);
+                await reader.ReadAsync(cancellationToken);
+                created = AdminHelpers.ReadUser(reader);
+            }
+
+            await AuditWriter.WriteAsync(
+                connection,
+                transaction,
+                AuditActor.User(actor.UserId),
+                teamId: null,
+                AuditEntities.User,
+                created.Id.ToString(),
+                AuditAction.Create,
+                before: null,
+                after: new { email = created.Email, isAdmin = created.IsAdmin, isActive = created.IsActive },
+                cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Json(created, statusCode: StatusCodes.Status201Created);
         }
         catch (PostgresException ex) when (AdminHelpers.IsUniqueViolation(ex, AdminHelpers.UserEmailUniqueIndex))
         {
@@ -246,6 +273,18 @@ internal static class AdminUserEndpoints
             await revoke.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(currentUser.UserId),
+            teamId: null,
+            AuditEntities.User,
+            targetId.ToString(),
+            AuditAction.Update,
+            before: new { isActive = existing.IsActive },
+            after: new { isActive = desiredActive },
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
         return Results.Json(existing with { IsActive = desiredActive });
     }
@@ -257,6 +296,12 @@ internal static class AdminUserEndpoints
         Argon2idPasswordHasher passwordHasher,
         CancellationToken cancellationToken)
     {
+        var admin = CurrentUserMiddleware.GetCurrentUser(httpContext);
+        if (admin is null)
+        {
+            return ApiProblems.AuthRequired();
+        }
+
         if (!AdminHelpers.TryParseGuid(userId, out var targetId))
         {
             return ApiProblems.NotFound("Usuario no encontrado.");
@@ -311,6 +356,18 @@ internal static class AdminUserEndpoints
             revoke.Parameters.AddWithValue("userId", targetId);
             await revoke.ExecuteNonQueryAsync(cancellationToken);
         }
+
+        await AuditWriter.WriteAsync(
+            connection,
+            transaction,
+            AuditActor.User(admin.UserId),
+            teamId: null,
+            AuditEntities.User,
+            targetId.ToString(),
+            AuditAction.Update,
+            before: new Dictionary<string, object?>(),
+            after: new { passwordChanged = true },
+            cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();

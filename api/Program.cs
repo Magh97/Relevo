@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Npgsql;
 using Tablero.Api.Admin;
+using Tablero.Api.Audit;
 using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
@@ -138,6 +139,7 @@ AdminTeamEndpoints.Map(admin);
 AdminUserEndpoints.Map(admin);
 
 InvitationEndpoints.Map(app);
+AuditEndpoints.Map(app);
 
 app.Run();
 
