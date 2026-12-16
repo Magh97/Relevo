@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Tablero.Api.Audit;
 using Tablero.Api.Auth;
+using Tablero.Api.Emulation;
 using Tablero.Api.Errors;
 using Tablero.Api.Sprints;
 
@@ -33,13 +34,21 @@ internal static class CardEndpoints
             return ApiProblems.AuthRequired();
         }
 
+        EmulationSessionResponse? emulation = null;
+        var effectiveUser = currentUser;
         if (currentUser.IsAdmin)
         {
-            return ApiProblems.Forbidden("El admin no accede al tablero sin emulación.");
+            emulation = EmulationContext.GetOpen(httpContext);
+            if (emulation is null)
+            {
+                return ApiProblems.Forbidden("El admin no accede al tablero sin emulación.");
+            }
+
+            effectiveUser = new AuthUser(Guid.Empty, emulation.TargetUserId, emulation.TargetEmail, false);
         }
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        var (member, authError) = await TeamAccess.RequireMemberAsync(httpContext, teamId, connection, cancellationToken);
+        var (member, authError) = await TeamAccess.RequireMemberForUserAsync(effectiveUser, teamId, connection, cancellationToken);
         if (authError is not null)
         {
             return authError;
@@ -96,7 +105,7 @@ internal static class CardEndpoints
             activeRow is null ? null : SprintQueries.ToResponse(activeRow, zone!),
             nextRow is null ? null : SprintQueries.ToResponse(nextRow, zone!),
             cards,
-            null));
+            emulation));
     }
 
     private static async Task<SprintRow?> SelectSprintAsync(
@@ -305,9 +314,16 @@ internal static class CardEndpoints
             return ApiProblems.AuthRequired();
         }
 
+        var effectiveUser = currentUser;
         if (currentUser.IsAdmin)
         {
-            return ApiProblems.NotFound("Tarjeta no encontrada.");
+            var emulation = EmulationContext.GetOpen(httpContext);
+            if (emulation is null)
+            {
+                return ApiProblems.NotFound("Tarjeta no encontrada.");
+            }
+
+            effectiveUser = new AuthUser(Guid.Empty, emulation.TargetUserId, emulation.TargetEmail, false);
         }
 
         if (!Guid.TryParse(cardId, out var id))
@@ -317,14 +333,14 @@ internal static class CardEndpoints
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var access = await CardQueries.SelectAccessAsync(
-            connection, transaction: null, id, currentUser.UserId, forUpdate: false, cancellationToken);
+            connection, transaction: null, id, effectiveUser.UserId, forUpdate: false, cancellationToken);
         if (access is null || access.Role is null)
         {
             return ApiProblems.NotFound("Tarjeta no encontrada.");
         }
 
         if (access.Role == "member"
-            && (access.Data.AssigneeId != currentUser.UserId || access.SprintState != "active"))
+            && (access.Data.AssigneeId != effectiveUser.UserId || access.SprintState != "active"))
         {
             return ApiProblems.NotFound("Tarjeta no encontrada.");
         }

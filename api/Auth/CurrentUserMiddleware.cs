@@ -1,8 +1,10 @@
+using Tablero.Api.Emulation;
+
 namespace Tablero.Api.Auth;
 
 /// <summary>
 /// Resuelve el usuario actual a partir de la cookie tablero_session y lo deja en
-/// HttpContext.Items para los endpoints. Reutilizable en P-05+.
+/// HttpContext.Items para los endpoints. Si es admin, resuelve también su emulación abierta.
 /// </summary>
 public sealed class CurrentUserMiddleware
 {
@@ -14,7 +16,7 @@ public sealed class CurrentUserMiddleware
         _next = next;
     }
 
-    public async Task InvokeAsync(HttpContext context, AuthService authService)
+    public async Task InvokeAsync(HttpContext context, AuthService authService, EmulationService emulationService)
     {
         if (context.Request.Cookies.TryGetValue(SessionCookie.Name, out var token) && !string.IsNullOrEmpty(token))
         {
@@ -22,6 +24,14 @@ public sealed class CurrentUserMiddleware
             if (user is not null)
             {
                 context.Items[ItemKey] = user;
+                if (user.IsAdmin)
+                {
+                    var emulation = await emulationService.GetOpenForAdminAsync(user.UserId, context.RequestAborted);
+                    if (emulation is not null)
+                    {
+                        EmulationContext.Set(context, emulation);
+                    }
+                }
             }
         }
 

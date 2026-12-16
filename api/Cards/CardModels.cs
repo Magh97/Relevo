@@ -1,3 +1,4 @@
+using Tablero.Api.Emulation;
 using Tablero.Api.Sprints;
 
 namespace Tablero.Api.Cards;
@@ -16,4 +17,4 @@ public sealed record BoardResponse(
     SprintResponse? Sprint,
     SprintResponse? NextSprint,
     IReadOnlyList<CardResponse> Cards,
-    object? Emulation);
+    EmulationSessionResponse? Emulation);

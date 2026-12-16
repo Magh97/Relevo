@@ -5,6 +5,7 @@ using Tablero.Api.Audit;
 using Tablero.Api.Auth;
 using Tablero.Api.Cards;
 using Tablero.Api.Categories;
+using Tablero.Api.Emulation;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
 using Tablero.Api.Security;
@@ -21,6 +22,7 @@ var cookieSecure = !bool.TryParse(builder.Configuration["COOKIE_SECURE"], out va
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<Argon2idPasswordHasher>();
 builder.Services.AddSingleton<AuthService>();
+builder.Services.AddSingleton<EmulationService>();
 builder.Services.AddSingleton<AdminSeeder>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<SprintClosureService>();
@@ -34,6 +36,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseMiddleware<CurrentUserMiddleware>();
+app.UseMiddleware<EmulationGuardMiddleware>();
 
 app.MapGet("/api/health", () => Results.Json(new { status = "ok" }));
 
@@ -144,6 +147,7 @@ var admin = app.MapGroup("/api/admin")
 AdminTeamEndpoints.Map(admin);
 AdminUserEndpoints.Map(admin);
 CategoryAdminEndpoints.Map(admin);
+EmulationEndpoints.Map(admin);
 
 InvitationEndpoints.Map(app);
 SprintEndpoints.Map(app);

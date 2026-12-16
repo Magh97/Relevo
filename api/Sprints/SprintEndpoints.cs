@@ -4,6 +4,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Tablero.Api.Audit;
 using Tablero.Api.Auth;
+using Tablero.Api.Emulation;
 using Tablero.Api.Errors;
 
 namespace Tablero.Api.Sprints;
@@ -26,7 +27,8 @@ internal static class SprintEndpoints
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        var (lead, authError) = await TeamAccess.RequireLeadAsync(httpContext, teamId, connection, cancellationToken);
+        var effectiveUser = EmulationContext.ResolveEffectiveUser(httpContext, allowEmulation: true);
+        var (lead, authError) = await TeamAccess.RequireLeadForUserAsync(effectiveUser, teamId, connection, cancellationToken);
         if (authError is not null)
         {
             return authError;
@@ -232,7 +234,8 @@ internal static class SprintEndpoints
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        var (lead, authError) = await TeamAccess.RequireLeadAsync(httpContext, teamId, connection, cancellationToken);
+        var effectiveUser = EmulationContext.ResolveEffectiveUser(httpContext, allowEmulation: true);
+        var (lead, authError) = await TeamAccess.RequireLeadForUserAsync(effectiveUser, teamId, connection, cancellationToken);
         if (authError is not null)
         {
             return authError;

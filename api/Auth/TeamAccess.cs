@@ -16,9 +16,16 @@ public static class TeamAccess
         HttpContext httpContext,
         string teamId,
         NpgsqlConnection connection,
+        CancellationToken cancellationToken) =>
+        await RequireMemberForUserAsync(
+            CurrentUserMiddleware.GetCurrentUser(httpContext), teamId, connection, cancellationToken);
+
+    public static async Task<(TeamMemberContext? Context, IResult? Error)> RequireMemberForUserAsync(
+        AuthUser? user,
+        string teamId,
+        NpgsqlConnection connection,
         CancellationToken cancellationToken)
     {
-        var user = CurrentUserMiddleware.GetCurrentUser(httpContext);
         if (user is null)
         {
             return (null, ApiProblems.AuthRequired());
@@ -61,9 +68,17 @@ public static class TeamAccess
         HttpContext httpContext,
         string teamId,
         NpgsqlConnection connection,
+        CancellationToken cancellationToken) =>
+        await RequireLeadForUserAsync(
+            CurrentUserMiddleware.GetCurrentUser(httpContext), teamId, connection, cancellationToken);
+
+    public static async Task<(LeadContext? Context, IResult? Error)> RequireLeadForUserAsync(
+        AuthUser? user,
+        string teamId,
+        NpgsqlConnection connection,
         CancellationToken cancellationToken)
     {
-        var (member, error) = await RequireMemberAsync(httpContext, teamId, connection, cancellationToken);
+        var (member, error) = await RequireMemberForUserAsync(user, teamId, connection, cancellationToken);
         if (error is not null)
         {
             return (null, error);

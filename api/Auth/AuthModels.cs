@@ -1,3 +1,5 @@
+using Tablero.Api.Emulation;
+
 namespace Tablero.Api.Auth;
 
 public sealed class LoginRequestDto
@@ -13,7 +15,7 @@ public sealed record MeResponse(
     string Email,
     bool IsAdmin,
     IReadOnlyList<MembershipInfo> Memberships,
-    object? Emulation);
+    EmulationSessionResponse? Emulation);
 
 /// <summary>Usuario autenticado a partir de la cookie de sesión.</summary>
 public sealed record AuthUser(Guid SessionId, Guid UserId, string Email, bool IsAdmin);
