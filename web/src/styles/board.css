@@ -10,7 +10,22 @@
 .board-notice .alert { flex: 1 1 320px; margin: 0; }
 
 .board-empty-state { margin-top: var(--sp-3); }
-.board { max-width: 100%; }
+
+/* El scroll horizontal de las 4 columnas vive dentro de .board; nunca en la página. */
+#root { min-width: 0; max-width: 100%; }
+.page { width: 100%; max-width: 100%; min-width: 0; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--col-min), 1fr));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  /* Contiene también descendientes absolutos (p. ej. .sr-only) para que su desborde
+     no se sume al scrollWidth del documento. */
+  position: relative;
+}
+.board .column { min-width: var(--col-min); }
 
 .dialog__actions {
   display: flex;
