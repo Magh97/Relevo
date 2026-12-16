@@ -3,6 +3,7 @@ using Npgsql;
 using Tablero.Api.Admin;
 using Tablero.Api.Audit;
 using Tablero.Api.Auth;
+using Tablero.Api.Categories;
 using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
 using Tablero.Api.Security;
@@ -139,9 +140,12 @@ var admin = app.MapGroup("/api/admin")
 
 AdminTeamEndpoints.Map(admin);
 AdminUserEndpoints.Map(admin);
+CategoryAdminEndpoints.Map(admin);
 
 InvitationEndpoints.Map(app);
 SprintEndpoints.Map(app);
+CategoryEndpoints.Map(app);
+CategoryRequestEndpoints.Map(app);
 AuditEndpoints.Map(app);
 
 app.Run();

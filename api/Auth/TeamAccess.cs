@@ -5,12 +5,14 @@ namespace Tablero.Api.Auth;
 
 public sealed record LeadContext(AuthUser User, Guid TeamId, string TimeZone);
 
+public sealed record TeamMemberContext(AuthUser User, Guid TeamId, string Role, string TimeZone);
+
 /// <summary>
-/// Autorización de endpoints de equipo: sin sesión 401, no miembro 404, member 403, lead autorizado.
+/// Autorización de endpoints de equipo: sin sesión 401, no miembro 404, member 403 cuando se exige lead.
 /// </summary>
 public static class TeamAccess
 {
-    public static async Task<(LeadContext? Context, IResult? Error)> RequireLeadAsync(
+    public static async Task<(TeamMemberContext? Context, IResult? Error)> RequireMemberAsync(
         HttpContext httpContext,
         string teamId,
         NpgsqlConnection connection,
@@ -52,11 +54,26 @@ public static class TeamAccess
             return (null, ApiProblems.NotFound("Equipo no encontrado."));
         }
 
-        if (role != "lead")
+        return (new TeamMemberContext(user, teamGuid, role, timezone), null);
+    }
+
+    public static async Task<(LeadContext? Context, IResult? Error)> RequireLeadAsync(
+        HttpContext httpContext,
+        string teamId,
+        NpgsqlConnection connection,
+        CancellationToken cancellationToken)
+    {
+        var (member, error) = await RequireMemberAsync(httpContext, teamId, connection, cancellationToken);
+        if (error is not null)
+        {
+            return (null, error);
+        }
+
+        if (member!.Role != "lead")
         {
             return (null, ApiProblems.Forbidden("Solo un lead del equipo puede realizar esta acción."));
         }
 
-        return (new LeadContext(user, teamGuid, timezone), null);
+        return (new LeadContext(member.User, member.TeamId, member.TimeZone), null);
     }
 }
