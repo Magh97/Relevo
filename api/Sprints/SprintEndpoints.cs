@@ -482,7 +482,16 @@ internal static class SprintEndpoints
             }
             else if (finalEndOn.Value < finalStartOn)
             {
-                return ApiProblems.Validation([new ProblemError("endOn", "endOn debe ser mayor o igual que startOn.")]);
+                if (current.Origin == "system" && current.State == "active" && current.EndOn is null && !hasStartOn)
+                {
+                    // Sprint temporal sin fecha: fijar una fecha fin pasada ajusta start_on para
+                    // respetar ck_sprints_dates (end_on >= start_on); el job lo cerrará en el siguiente tick.
+                    finalStartOn = finalEndOn.Value;
+                }
+                else
+                {
+                    return ApiProblems.Validation([new ProblemError("endOn", "endOn debe ser mayor o igual que startOn.")]);
+                }
             }
 
             SprintRow updated;
@@ -573,6 +582,11 @@ internal static class SprintEndpoints
                 "SPRINT_NOT_ACTIVE",
                 "El sprint no está activo",
                 "Solo se puede cerrar el sprint activo del equipo."),
+            SprintCloseStatus.NotDue => ApiProblems.Create(
+                StatusCodes.Status409Conflict,
+                "SPRINT_NOT_ACTIVE",
+                "El sprint no está vencido",
+                "El cierre manual no exige que el sprint esté vencido."),
             _ => Results.Json(new SprintCloseResultResponse(
                 SprintQueries.ToResponse(outcome.Closed!, zone!),
                 SprintQueries.ToResponse(outcome.Active!, zone!),

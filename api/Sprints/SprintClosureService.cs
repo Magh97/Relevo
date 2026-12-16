@@ -10,6 +10,7 @@ public enum SprintCloseStatus
     NotFound,
     Closed,
     NotActive,
+    NotDue,
 }
 
 public sealed record SprintCloseOutcome(
@@ -36,8 +37,11 @@ public sealed class SprintClosureService
         Guid sprintId,
         AuditActor actor,
         Guid? closedBy,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset? now = null,
+        bool requireDue = false)
     {
+        var effectiveNow = (now ?? DateTimeOffset.UtcNow).ToUniversalTime();
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
@@ -88,19 +92,25 @@ public sealed class SprintClosureService
             return new SprintCloseOutcome(SprintCloseStatus.NotActive, null, null, 0);
         }
 
+        if (requireDue && !SprintAutoCloseRules.IsDue(target.EndsAtUtc, effectiveNow))
+        {
+            return new SprintCloseOutcome(SprintCloseStatus.NotDue, null, null, 0);
+        }
+
         // 1) Cerrar el activo (libera el índice único de sprint activo por equipo).
         SprintRow closedRow;
         await using (var close = new NpgsqlCommand(
             $"""
             UPDATE sprints
             SET state = 'closed',
-                closed_at = now(),
+                closed_at = @now,
                 closed_by = @closedBy,
-                updated_at = now()
+                updated_at = @now
             WHERE id = @id
             RETURNING {SprintQueries.Columns}
             """, connection, transaction))
         {
+            close.Parameters.Add(new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = effectiveNow });
             close.Parameters.Add(new NpgsqlParameter("closedBy", NpgsqlDbType.Uuid)
             {
                 Value = closedBy is null ? DBNull.Value : closedBy.Value,
@@ -120,13 +130,14 @@ public sealed class SprintClosureService
                 $"""
                 UPDATE sprints
                 SET state = 'active',
-                    started_at = now(),
-                    start_on = (now() AT TIME ZONE @timezone)::date,
-                    updated_at = now()
+                    started_at = @now,
+                    start_on = (@now AT TIME ZONE @timezone)::date,
+                    updated_at = @now
                 WHERE id = @id
                 RETURNING {SprintQueries.Columns}
                 """, connection, transaction))
             {
+                activate.Parameters.Add(new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = effectiveNow });
                 activate.Parameters.AddWithValue("timezone", teamTimeZone);
                 activate.Parameters.AddWithValue("id", scheduled.Id);
                 await using var reader = await activate.ExecuteReaderAsync(cancellationToken);
@@ -162,10 +173,11 @@ public sealed class SprintClosureService
             await using (var insert = new NpgsqlCommand(
                 $"""
                 INSERT INTO sprints (team_id, number, state, origin, start_on, end_on, ends_at, started_at, created_by)
-                VALUES (@teamId, @number, 'active', 'system', (now() AT TIME ZONE @timezone)::date, NULL, NULL, now(), NULL)
+                VALUES (@teamId, @number, 'active', 'system', (@now AT TIME ZONE @timezone)::date, NULL, NULL, @now, NULL)
                 RETURNING {SprintQueries.Columns}
                 """, connection, transaction))
             {
+                insert.Parameters.Add(new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = effectiveNow });
                 insert.Parameters.AddWithValue("teamId", teamId);
                 insert.Parameters.AddWithValue("number", nextNumber);
                 insert.Parameters.AddWithValue("timezone", teamTimeZone);

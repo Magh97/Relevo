@@ -22,7 +22,9 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<Argon2idPasswordHasher>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<AdminSeeder>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<SprintClosureService>();
+builder.Services.AddHostedService<SprintAutoCloseJob>();
 
 var app = builder.Build();
 
