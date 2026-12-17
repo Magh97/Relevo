@@ -53,7 +53,7 @@ export default function LoginPage() {
   return (
     <main id="contenido" className="auth-page">
       <div className="auth-card">
-        <p className="auth-card__brand">Tablero de tareas</p>
+        <p className="auth-card__brand">Relevo · Tablero de equipo</p>
         <h1 className="display">Iniciar sesión</h1>
         <p className="lead">Ingrese con su correo y contraseña.</p>
 
@@ -123,7 +123,7 @@ export default function LoginPage() {
       </div>
 
       <footer className="auth-foot">
-        <span>Tablero de tareas por estado</span>
+        <span>Relevo · Tablero de equipo</span>
         <span>Acceso restringido a cuentas autorizadas.</span>
       </footer>
     </main>

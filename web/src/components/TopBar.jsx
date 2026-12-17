@@ -12,7 +12,7 @@ export function TopBar({ me, membership, sectionId, onTeamChange, onLogout }) {
 
   return (
     <header className="topbar">
-      <Link className="wordmark" to="/">Tablero</Link>
+      <Link className="wordmark" to="/">Relevo</Link>
       <div className="team-switch">
         <Combobox
           id="team-switch"

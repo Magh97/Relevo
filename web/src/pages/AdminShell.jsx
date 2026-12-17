@@ -52,7 +52,7 @@ export default function AdminShell({ section }) {
     <div className={me.emulation ? 'has-emulation' : undefined}>
       <EmulationBand emulation={me.emulation} onExit={() => session.closeEmulation()} />
       <header className="topbar">
-        <Link className="wordmark" to="/admin">Tablero</Link>
+        <Link className="wordmark" to="/admin">Relevo</Link>
         <span className="tag tag--muted">Administración</span>
         <div className="topbar__right">
           <UserMenu email={me.email} onLogout={() => session.logout()} />

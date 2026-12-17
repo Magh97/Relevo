@@ -104,7 +104,7 @@ export default function TeamShell({ teamId, segment }) {
       <EmulationBand emulation={me.emulation} onExit={() => session.closeEmulation()} />
       {isEmulatingAdmin ? (
         <header className="topbar">
-          <Link className="wordmark" to="/admin">Tablero</Link>
+          <Link className="wordmark" to="/admin">Relevo</Link>
           <span className="tag tag--muted">{membershipForShell.teamName}</span>
           <span className="tag tag--info">
             <Icon name="eye" />

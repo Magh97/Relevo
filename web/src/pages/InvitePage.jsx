@@ -279,7 +279,7 @@ export default function InvitePage({ token }) {
     return (
       <main id="contenido" className="auth-page">
         <div className="auth-card">
-          <p className="auth-card__brand">Tablero de tareas · Invitación</p>
+          <p className="auth-card__brand">Relevo · Invitación</p>
           <p role="status" aria-live="polite">Cargando invitación…</p>
         </div>
       </main>
@@ -292,7 +292,7 @@ export default function InvitePage({ token }) {
     return (
       <main id="contenido" className="auth-page">
         <div className="auth-card">
-          <p className="auth-card__brand">Tablero de tareas · Invitación</p>
+          <p className="auth-card__brand">Relevo · Invitación</p>
           <h1 className="display">Invitación</h1>
           <Alert
             tone="error"
@@ -324,7 +324,7 @@ export default function InvitePage({ token }) {
   return (
     <main id="contenido" className="auth-page">
       <div className="auth-card">
-        <p className="auth-card__brand">Tablero de tareas · Invitación</p>
+        <p className="auth-card__brand">Relevo · Invitación</p>
         <h1 className="display">Invitación a {invitation.teamName}</h1>
         <p className="lead">Ha sido invitado a unirse al equipo {invitation.teamName}.</p>
 
@@ -392,7 +392,7 @@ export default function InvitePage({ token }) {
       </div>
 
       <footer className="auth-foot">
-        <span>Tablero de tareas por estado</span>
+        <span>Relevo · Tablero de equipo</span>
         <span>Enlace de un solo uso.</span>
       </footer>
     </main>

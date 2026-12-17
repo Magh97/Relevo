@@ -28,7 +28,7 @@ export default function NoTeamsPage() {
     <div className={me.emulation ? 'has-emulation' : undefined}>
       <EmulationBand emulation={me.emulation} onExit={() => session.closeEmulation()} />
       <header className="topbar">
-        <Link className="wordmark" to="/">Tablero</Link>
+        <Link className="wordmark" to="/">Relevo</Link>
         <div className="topbar__right">
           <UserMenu email={me.email} onLogout={() => session.logout()} />
         </div>
