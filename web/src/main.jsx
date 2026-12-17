@@ -12,16 +12,17 @@ import './styles.css';
 import './styles/board.css';
 import './styles/lead.css';
 import './styles/admin.css';
+import './styles/setup.css';
 import App from './App.jsx';
 import { RouterProvider } from './router/Router.jsx';
-import { SessionProvider } from './session/SessionContext.jsx';
+import { InstallationProvider } from './session/InstallationContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <RouterProvider>
-      <SessionProvider>
+      <InstallationProvider>
         <App />
-      </SessionProvider>
+      </InstallationProvider>
     </RouterProvider>
   </StrictMode>,
 );

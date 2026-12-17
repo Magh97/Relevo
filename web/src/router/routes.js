@@ -4,6 +4,7 @@ export function matchRoute(pathname) {
 
   if (path === '/') return { name: 'root' };
   if (path === '/login') return { name: 'login' };
+  if (path === '/setup') return { name: 'setup' };
   if (path === '/sin-equipos') return { name: 'no-teams' };
 
   const inviteMatch = /^\/invite\/([^/]+)$/.exec(path);

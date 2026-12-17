@@ -1,0 +1,354 @@
+/* ==========================================================================
+   Configuración inicial (/setup) — tarjeta centrada, pasos lineales 01–05.
+   Reutiliza tokens/base/components del sistema; no define colores nuevos.
+   ========================================================================== */
+
+.setup-page {
+  padding: var(--sp-8) var(--sp-4) var(--sp-8);
+  gap: var(--sp-4);
+}
+
+.setup-card {
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: var(--sp-6);
+}
+
+.setup-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: var(--sp-2);
+}
+.setup-brand__mark {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.setup-title {
+  font-size: var(--text-display);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--sp-2);
+}
+.setup-lead {
+  color: var(--ink-2);
+  max-width: 66ch;
+  margin-bottom: var(--sp-4);
+}
+
+.setup-card .btn {
+  min-height: 36px;
+}
+
+.setup-foot {
+  max-width: 720px;
+}
+
+/* --- Indicador de pasos (01–05) ------------------------------------------ */
+
+.setup-steps {
+  margin-bottom: var(--sp-4);
+}
+.setup-steps ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.setup-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-meta);
+  line-height: 1.25;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+.setup-steps li[aria-current="step"] {
+  border-color: var(--link);
+  background: var(--highlight-bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+.setup-steps li.is-done {
+  background: var(--surface-2);
+}
+.setup-steps__num {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--link);
+}
+.setup-steps li.is-done .setup-steps__num {
+  color: var(--success);
+}
+.setup-steps__label {
+  overflow-wrap: anywhere;
+}
+
+/* --- Paso actual ---------------------------------------------------------- */
+
+.setup-step {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  padding: var(--sp-4);
+}
+.setup-step__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+.setup-step__num {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--link);
+}
+.setup-step__title {
+  font-size: var(--text-panel);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.setup-step__text {
+  color: var(--ink);
+  max-width: 68ch;
+}
+.setup-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  min-width: 0;
+}
+.setup-step__sub {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* --- Listas y comprobaciones --------------------------------------------- */
+
+.setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.setup-list li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+.setup-list li::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  background: var(--ink);
+  border-radius: 0;
+}
+.setup-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.setup-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.setup-checks .icon {
+  color: var(--success);
+  margin-top: 3px;
+}
+
+/* --- Campos y código ------------------------------------------------------ */
+
+.setup-code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+.setup-card .field__hint,
+.setup-card .field__error {
+  overflow-wrap: anywhere;
+}
+
+/* --- Alertas -------------------------------------------------------------- */
+
+.setup-step > .alert {
+  margin-top: var(--sp-3);
+}
+.setup-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.setup-card .alert:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --- Resumen de solo lectura --------------------------------------------- */
+
+.setup-summary {
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.setup-summary > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  min-width: 0;
+}
+.setup-summary > div:last-child {
+  border-bottom: 0;
+}
+.setup-summary dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.setup-summary dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --- Éxito y estados de página completos --------------------------------- */
+
+.setup-success {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  border: 1px solid var(--success);
+  border-top: 2px solid var(--success);
+  border-radius: 0;
+  background: var(--success-bg);
+  padding: var(--sp-4);
+}
+.setup-success__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.setup-success__head .icon {
+  color: var(--success);
+}
+.setup-success__title {
+  font-size: var(--text-panel);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.setup-complete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-4);
+}
+
+.setup-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: 360px;
+  margin-top: var(--sp-3);
+}
+.setup-sk-line {
+  height: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.setup-sk-line--short {
+  width: 45%;
+}
+
+/* --- Responsive (1280 / 900 / 768 sin scroll horizontal) ----------------- */
+
+@media (max-width: 760px) {
+  .setup-steps ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .setup-page {
+    padding: var(--sp-6) var(--sp-3) var(--sp-8);
+  }
+  .setup-card {
+    padding: var(--sp-4);
+  }
+  .setup-title {
+    font-size: var(--text-page);
+  }
+  .setup-step {
+    padding: var(--sp-3);
+  }
+  .setup-summary > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .setup-card .form-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* --- Movimiento reducido -------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-steps li {
+    transition: none;
+  }
+  .setup-card .btn:active {
+    transform: none;
+  }
+}

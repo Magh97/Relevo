@@ -71,6 +71,8 @@ describe('rutas y secciones', () => {
   it('reconoce rutas públicas, de equipo y de admin', () => {
     expect(matchRoute('/')).toEqual({ name: 'root' });
     expect(matchRoute('/login')).toEqual({ name: 'login' });
+    expect(matchRoute('/setup')).toEqual({ name: 'setup' });
+    expect(matchRoute('/setup/')).toEqual({ name: 'setup' });
     expect(matchRoute('/invite/abc-123')).toEqual({ name: 'invite', token: 'abc-123' });
     expect(matchRoute('/t/team-1')).toEqual({ name: 'team', teamId: 'team-1', segment: '' });
     expect(matchRoute('/t/team-1/sprints')).toEqual({ name: 'team', teamId: 'team-1', segment: 'sprints' });
