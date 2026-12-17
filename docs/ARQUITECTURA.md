@@ -52,7 +52,7 @@ proxy (Caddy) ── /api/* ──────────────► api (.
 
 ## 3. Modelo de datos
 
-Convenciones: ids `uuid` v7; fechas `timestamptz` en UTC; enums como `text` + `CHECK`; sin borrado físico salvo `sessions` (infra). **10 entidades + 1 asociación + 1 tabla de infraestructura = 12 tablas.**
+Convenciones: ids `uuid` v7; fechas `timestamptz` en UTC; enums como `text` + `CHECK`; sin borrado físico salvo `sessions` (infra). **10 entidades + 1 asociación + 1 tabla de infraestructura + 1 singleton de configuración del setup = 13 tablas.**
 
 | Tabla | Columnas y reglas |
 |---|---|
@@ -68,6 +68,7 @@ Convenciones: ids `uuid` v7; fechas `timestamptz` en UTC; enums como `text` + `C
 | `category_requests` | `id`, `team_id`, `requested_by`, `name`, `reason` null, `status` ∈ {`pending`,`approved`,`rejected`} default `pending`, `resolved_by` null, `resolved_at` null, `category_id`→categories null (solo si aprobada), `created_at`. Check de consistencia: `approved` ⇔ `category_id` y `resolved_at` presentes; `pending` ⇔ sin resolver. Índice `(team_id,status)` |
 | `audit_log` | `id` bigint identity, `occurred_at` timestamptz default UTC, `actor_kind` ∈ {`user`,`system`}, `actor_user_id` null (obligatorio si `user`), `team_id` null, `entity` (lista §7), `entity_id` text, `action` ∈ {`create`,`update`,`delete`}, `before` jsonb null, `after` jsonb null. Índices `(occurred_at DESC)`, `(entity,entity_id)`, `(team_id)`. Trigger que rechaza UPDATE/DELETE |
 | `emulation_sessions` | `id`, `admin_user_id`, `target_user_id`, `started_at`, `ended_at` null. `UNIQUE(admin_user_id) WHERE ended_at IS NULL` (una abierta por admin) |
+| `instance_settings` *(singleton, migración `0004`)* | `id smallint` PK `CHECK (id = 1)`, `setup_completed_at timestamptz` null, `base_url text` null (CHECK de longitud), `created_at`, `updated_at`. Fila `id=1`; la migración infiere `setup_completed_at = now()` si ya existe un admin. Fuente de verdad del setup (ADR-14/D-39); `base_url` efectiva con `PUBLIC_BASE_URL` de fallback; mutaciones auditadas (`instance_settings`) |
 
 **Restricciones que son regla de servicio, no de tabla** (documentadas para que P-17 las pruebe): ≥1 lead por equipo; cuenta admin sin membresía; el email de una invitación no puede ser de una cuenta admin; un miembro solo se asigna a tarjetas si pertenece (activo) al equipo; la categoría de una tarjeta pertenece al catálogo *disponible* del equipo; transiciones de columna (§5).
 
@@ -146,7 +147,7 @@ Chequeo `(usuario, equipo, rol)` con la membresía del actor en `{teamId}`. `adm
 ## 7. Auditoría y categorías (reglas que el contrato no expresa)
 
 **Auditoría (`audit_log`):**
-- Se audita **toda escritura de tablas de dominio**: `users` (sin secretos), `teams`, `memberships`, `invitations`, `sprints`, `cards`, `categories`, `team_category_activations`, `category_requests`, `emulation_sessions`. `sessions`/login/logout **no** son datos de dominio y no se auditan (D-23: los inicios de sesión exitosos no se registran).
+- Se audita **toda escritura de tablas de dominio**: `users` (sin secretos), `teams`, `memberships`, `invitations`, `sprints`, `cards`, `categories`, `team_category_activations`, `category_requests`, `emulation_sessions`, `instance_settings`. `sessions`/login/logout **no** son datos de dominio y no se auditan (D-23: los inicios de sesión exitosos no se registran). El alta del admin del setup (`user:create`) y la actualización de `instance_settings` (`base_url`/cierre) se auditan con actor `system`, sólo con claves seguras (nunca contraseña, hash ni token).
 - `action`: `create` (`before = null`), `update` (`before`/`after`), `delete` (solo `memberships` al dar de baja/revocar; `after = null`). En `users`, un cambio/reseteo de contraseña se registra como `update` con `after: {"passwordChanged": true}` sin hash.
 - **Lista negra de campos en el serializador:** `password`, `password_hash`, `passwordHash`, `token`, `token_hash`, `tokenHash`, `session_id`, `token` de invitación. Prueba P-07/P-17: serializar el log completo y buscar hashes/tokens no debe encontrar ninguno.
 - Cierre de sprint: fila(s) de `sprint` + **una fila por tarjeta movida** (`before {sprintId}`, `after {sprintId}`). Si el cierre es del job: `actor_kind='system'`, `actor_user_id=null`; si es manual: `actor_kind='user'`.
