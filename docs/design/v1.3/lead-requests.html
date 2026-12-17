@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <div class="team-switch">
+    <button type="button" class="btn team-switch__btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="team-menu">
+      <span>Ventas</span><span class="tag tag--muted">Lead</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+    </button>
+    <div class="popover" id="team-menu" role="menu" aria-label="Cambiar de equipo" hidden>
+      <p class="popover__label">Cambiar de equipo</p>
+      <a class="popover__item" role="menuitem" href="lead-requests.html" aria-current="true">Ventas <small>Lead</small></a>
+      <a class="popover__item" role="menuitem" href="board-member.html">Soporte <small>Member</small></a>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Navegación principal">
+    <a href="board-lead.html">Tablero</a>
+    <a href="lead-sprints.html">Sprints</a>
+    <a href="lead-members.html">Miembros</a>
+    <a href="lead-categories.html">Categorías</a>
+    <a href="lead-requests.html" aria-current="page">Solicitudes</a>
+  </nav>
+  <div class="topbar__right">
+    <span class="refresh" data-poll><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>valeria.mendez@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">valeria.mendez@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <p class="label">Equipo · Ventas</p>
+      <h1>Solicitudes de categoría</h1>
+      <p>Bandeja de solicitudes enviadas por los miembros. Al aprobar, la categoría se crea como categoría activa del equipo; al rechazar, no se crea. Las solicitudes no bloquean la creación de tarjetas.</p>
+    </div>
+  </div>
+
+  <section class="panel panel--primary" aria-labelledby="h-bandeja">
+    <div class="panel__head">
+      <div class="panel__titles">
+        <p class="panel__label">01 / Bandeja</p>
+        <h2 class="panel__title" id="h-bandeja">Solicitudes del equipo</h2>
+      </div>
+      <span class="tag tag--muted">4 solicitudes</span>
+    </div>
+    <div class="panel__body panel__body--flush">
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Solicitudes de categoría del equipo Ventas</caption>
+          <thead>
+            <tr>
+              <th scope="col">Solicitante</th>
+              <th scope="col">Categoría</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Enviada</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-request-row>
+              <td><span class="strong">Diego Salas</span><div class="small muted mono">diego.salas@ejemplo.test</div></td>
+              <td class="strong">Informes</td>
+              <td>Para reunir los reportes semanales de ventas en una sola categoría.</td>
+              <td class="mono small nowrap">16/12/2026 08:45</td>
+              <td><span class="tag tag--warn js-request-status">Pendiente</span></td>
+              <td class="cell-actions">
+                <div class="row" data-request-actions>
+                  <button type="button" class="btn btn--sm btn--primary" data-request-action="aprobar">Aprobar</button>
+                  <button type="button" class="btn btn--sm" data-request-action="rechazar">Rechazar</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-request-row>
+              <td><span class="strong">Camila Rojas</span><div class="small muted mono">camila.rojas@ejemplo.test</div></td>
+              <td class="strong">Importaciones</td>
+              <td>Seguimiento de pedidos al exterior.</td>
+              <td class="mono small nowrap">15/12/2026 17:20</td>
+              <td><span class="tag tag--warn js-request-status">Pendiente</span></td>
+              <td class="cell-actions">
+                <div class="row" data-request-actions>
+                  <button type="button" class="btn btn--sm btn--primary" data-request-action="aprobar">Aprobar</button>
+                  <button type="button" class="btn btn--sm" data-request-action="rechazar">Rechazar</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-request-row>
+              <td><span class="strong">Diego Salas</span><div class="small muted mono">diego.salas@ejemplo.test</div></td>
+              <td class="strong">Cobranzas</td>
+              <td>Seguimiento de facturas pendientes.</td>
+              <td class="mono small nowrap">12/12/2026 10:05</td>
+              <td><span class="tag tag--ok js-request-status">Aprobada</span></td>
+              <td><span class="small muted">Resuelta por Valeria Méndez</span></td>
+            </tr>
+            <tr data-request-row>
+              <td><span class="strong">Camila Rojas</span><div class="small muted mono">camila.rojas@ejemplo.test</div></td>
+              <td class="strong">Viajes</td>
+              <td>Viáticos y reservas.</td>
+              <td class="mono small nowrap">05/12/2026 09:30</td>
+              <td><span class="tag tag--err js-request-status">Rechazada</span></td>
+              <td><span class="small muted">Resuelta por Valeria Méndez</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel__foot">Sólo un lead del equipo puede resolver una solicitud pendiente. El solicitante ve el estado en «Solicitudes». El estado vacío de la bandeja está en <a href="states.html#vacio-bandeja">states.html</a>.</div>
+  </section>
+</main>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

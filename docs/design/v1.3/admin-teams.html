@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Equipos</h1>
+        <p>Cree equipos con su zona horaria IANA y gestione sus leads. Cada equipo tiene exactamente un <strong>lead principal</strong> (obligatorio) y, opcionalmente, un <strong>lead en preparación</strong> (sucesor). El sucesor tiene los mismos permisos de lead; la diferencia es de designación.</p>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <section class="panel panel--primary span-8" aria-labelledby="h-equipos">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Equipos</p>
+            <h2 class="panel__title" id="h-equipos">Equipos registrados</h2>
+          </div>
+          <span class="tag tag--muted">4 equipos</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="list-rows">
+
+            <!-- Con lead principal y sucesor -->
+            <div class="list-row" id="team-ventas">
+              <div class="list-row__main">
+                <span class="list-row__title">Ventas</span>
+                <span class="list-row__meta mono">America/Argentina/Buenos_Aires</span>
+                <dl class="meta-list" style="margin-top:6px">
+                  <div><dt>Lead principal</dt><dd><span class="strong">Valeria Méndez</span> <span class="tag tag--muted tag--sm">Lead principal</span></dd></div>
+                  <div><dt>Sucesión</dt><dd id="team-ventas-succession"><span class="tag tag--info">En preparación: Tomás Ibarra</span></dd></div>
+                </dl>
+              </div>
+              <div class="list-row__actions">
+                <button type="button" class="btn btn--sm btn--danger"
+                  data-confirm
+                  data-title="¿Promover a Tomás Ibarra a Lead principal de Ventas?"
+                  data-text="Tomás Ibarra pasará a ser Lead principal. Valeria Méndez saldrá del equipo. Esta acción no se puede deshacer."
+                  data-label="Promover sucesor a principal"
+                  data-toast="Tomás Ibarra es ahora Lead principal de Ventas. Valeria Méndez salió del equipo.">Promover sucesor a principal</button>
+                <button type="button" class="btn btn--sm btn--danger"
+                  data-confirm
+                  data-title="¿Retirar a Tomás Ibarra como lead en preparación de Ventas?"
+                  data-text="Tomás Ibarra deja de ser lead en preparación y pierde el acceso al equipo. Su cuenta sigue existiendo y su trabajo permanece."
+                  data-label="Retirar sucesor"
+                  data-toast="Tomás Ibarra fue retirado como sucesor de Ventas.">Retirar sucesor</button>
+              </div>
+            </div>
+
+            <!-- Con lead principal y sin sucesor -->
+            <div class="list-row" id="team-soporte">
+              <div class="list-row__main">
+                <span class="list-row__title">Soporte</span>
+                <span class="list-row__meta mono">America/Argentina/Buenos_Aires</span>
+                <dl class="meta-list" style="margin-top:6px">
+                  <div><dt>Lead principal</dt><dd><span class="strong">Tomás Ibarra</span> <span class="tag tag--muted tag--sm">Lead principal</span></dd></div>
+                  <div><dt>Sucesión</dt><dd><span class="tag tag--muted">Sin sucesor</span></dd></div>
+                </dl>
+              </div>
+              <div class="list-row__actions">
+                <button type="button" class="btn btn--sm" data-dialog-open="successor-dialog">Designar sucesor</button>
+                <button type="button" class="btn btn--sm btn--danger" disabled aria-describedby="help-soporte-primary">Retirar lead principal</button>
+                <p class="small muted" id="help-soporte-primary" style="flex-basis:100%; margin:0">Un equipo necesita un lead principal. Designe un sucesor para poder cambiar de lead.</p>
+              </div>
+            </div>
+
+            <!-- Con lead principal y sin sucesor -->
+            <div class="list-row" id="team-logistica">
+              <div class="list-row__main">
+                <span class="list-row__title">Logística</span>
+                <span class="list-row__meta mono">America/Argentina/Buenos_Aires</span>
+                <dl class="meta-list" style="margin-top:6px">
+                  <div><dt>Lead principal</dt><dd><span class="strong">Lucía Ferrer</span> <span class="tag tag--muted tag--sm">Lead principal</span></dd></div>
+                  <div><dt>Sucesión</dt><dd><span class="tag tag--muted">Sin sucesor</span></dd></div>
+                </dl>
+              </div>
+              <div class="list-row__actions">
+                <button type="button" class="btn btn--sm" data-dialog-open="successor-dialog">Designar sucesor</button>
+                <button type="button" class="btn btn--sm btn--danger" disabled aria-describedby="help-logistica-primary">Retirar lead principal</button>
+                <p class="small muted" id="help-logistica-primary" style="flex-basis:100%; margin:0">Un equipo necesita un lead principal. Designe un sucesor para poder cambiar de lead.</p>
+              </div>
+            </div>
+
+            <!-- Equipo recién creado, sin lead principal -->
+            <div class="list-row" id="team-compras">
+              <div class="list-row__main">
+                <span class="list-row__title">Compras <span class="tag tag--muted tag--sm">Equipo recién creado</span></span>
+                <span class="list-row__meta mono">America/Argentina/Buenos_Aires</span>
+                <dl class="meta-list" style="margin-top:6px">
+                  <div><dt>Lead principal</dt><dd><span class="tag tag--warn">Sin lead principal</span></dd></div>
+                  <div><dt>Sucesión</dt><dd><span class="small muted">—</span></dd></div>
+                </dl>
+              </div>
+              <div class="list-row__actions">
+                <button type="button" class="btn btn--sm btn--primary" data-dialog-open="assign-primary-dialog">Asignar lead principal</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="panel__foot">Máximo dos leads por equipo: un lead principal obligatorio y, opcionalmente, un lead en preparación (sucesor). El relevo se hace promoviendo al sucesor a principal: el principal saldrá del equipo. Para retirar al principal primero debe haber un sucesor designado.</div>
+      </section>
+
+      <div class="span-4 stack">
+        <section class="panel panel--primary" aria-labelledby="h-crear-equipo">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">02 / Alta</p>
+              <h2 class="panel__title" id="h-crear-equipo">Crear equipo</h2>
+            </div>
+          </div>
+          <form class="panel__body" data-mock-form data-toast="Equipo creado.">
+            <div class="field">
+              <label for="team-nombre">Nombre del equipo</label>
+              <input class="input" id="team-nombre" name="nombre" required>
+            </div>
+            <div class="field">
+              <label for="team-tz">Zona horaria (IANA)</label>
+              <select class="select" id="team-tz" name="timezone" required>
+                <option value="">Seleccione una zona horaria</option>
+                <option>America/Argentina/Buenos_Aires</option>
+                <option>America/Montevideo</option>
+                <option>America/Santiago</option>
+                <option>America/Bogota</option>
+                <option>America/Lima</option>
+                <option>America/Mexico_City</option>
+                <option>Europe/Madrid</option>
+              </select>
+              <span class="field__hint">Se usa para el cierre automático de sprints (23:59 del último día).</span>
+            </div>
+            <div class="field">
+              <label for="team-lead">Lead principal inicial (opcional)</label>
+              <select class="select" id="team-lead" name="lead">
+                <option value="">Asignar después (sin lead principal)</option>
+                <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+                <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+                <option>Diego Salas — diego.salas@ejemplo.test</option>
+                <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+              </select>
+              <span class="field__hint">Un equipo necesita un lead principal para operar; puede designarlo ahora o después desde la lista de equipos.</span>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary">Crear equipo</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="h-designar-lead">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">03 / Leads</p>
+              <h2 class="panel__title" id="h-designar-lead">Designar lead</h2>
+            </div>
+          </div>
+          <form class="panel__body" data-mock-form data-toast="Lead designado.">
+            <div class="field">
+              <label for="assign-team">Equipo</label>
+              <select class="select" id="assign-team" required>
+                <option>Ventas</option><option>Soporte</option><option>Logística</option><option>Compras</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="assign-user">Cuenta</label>
+              <select class="select" id="assign-user" required>
+                <option value="">Seleccione una cuenta</option>
+                <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+                <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+                <option>Diego Salas — diego.salas@ejemplo.test</option>
+                <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+                <option>Lucía Ferrer — lucia.ferrer@ejemplo.test</option>
+                <option>Martín Peña — martin.pena@ejemplo.test</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="assign-role">Rol de lead</label>
+              <select class="select" id="assign-role" required>
+                <option>Lead principal</option>
+                <option>Lead en preparación (sucesor)</option>
+              </select>
+              <span class="field__hint">El sucesor tiene los mismos permisos de lead. Para reemplazar al principal, designe primero un sucesor y luego promuévalo.</span>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary">Designar lead</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="panel span-12" aria-labelledby="h-reglas-sucesion">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">04 / Reglas de sucesión</p>
+            <h2 class="panel__title" id="h-reglas-sucesion">Lead principal y sucesor</h2>
+          </div>
+          <span class="tag tag--muted">D-33</span>
+        </div>
+        <div class="panel__body grid-2">
+          <ul class="stack stack--sm" style="list-style:disc; padding-left:18px">
+            <li>Cada equipo tiene exactamente un lead principal. Sin lead principal, el equipo no puede operar.</li>
+            <li>El lead en preparación (sucesor) es opcional, máximo uno por equipo, y tiene los mismos permisos que el principal.</li>
+            <li>Con sucesor designado, el relevo es <strong>promover al sucesor a principal</strong>: el principal anterior sale del equipo. Es irreversible.</li>
+            <li>Sin sucesor, retirar al lead principal no está permitido; primero hay que designar un sucesor.</li>
+          </ul>
+          <div class="alert alert--error" role="note">
+            <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+            <div class="alert__body">
+              <p class="alert__title">Un equipo necesita un lead principal. Designe un sucesor para poder cambiar de lead.</p>
+              <p class="alert__text">Si se intenta retirar al lead principal sin sucesor, la API responde 409.</p>
+              <p class="alert__detail">Detalle: 409 primary_lead_required · application/problem+json</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Designar sucesor -->
+<dialog id="successor-dialog" class="dialog" aria-labelledby="successor-dialog-title">
+  <div class="dialog__head">
+    <h2 id="successor-dialog-title">Designar lead en preparación</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar designación de sucesor"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <form id="successor-form" data-mock-form data-toast="Sucesor designado. Tiene los mismos permisos de lead.">
+    <div class="dialog__body">
+      <div class="field">
+        <label for="successor-user">Cuenta para el lead en preparación</label>
+        <select class="select" id="successor-user" required aria-describedby="successor-help">
+          <option value="">Seleccione una cuenta</option>
+          <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+          <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+          <option>Diego Salas — diego.salas@ejemplo.test</option>
+          <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+          <option>Lucía Ferrer — lucia.ferrer@ejemplo.test</option>
+          <option>Martín Peña — martin.pena@ejemplo.test</option>
+        </select>
+        <span class="field__hint" id="successor-help">No puede ser el lead principal actual; el sucesor tiene los mismos permisos de lead.</span>
+      </div>
+      <p class="small muted" style="margin-top:8px">Al designar un sucesor, el equipo queda habilitado para promoverlo a lead principal o para retirar al principal actual.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-dialog-close>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Designar sucesor</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Asignar lead principal a un equipo que no tiene -->
+<dialog id="assign-primary-dialog" class="dialog" aria-labelledby="assign-primary-dialog-title">
+  <div class="dialog__head">
+    <h2 id="assign-primary-dialog-title">Asignar lead principal</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar asignación de lead principal"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <form id="assign-primary-form" data-mock-form data-toast="Lead principal asignado.">
+    <div class="dialog__body">
+      <div class="field">
+        <label for="assign-primary-user">Cuenta para el lead principal</label>
+        <select class="select" id="assign-primary-user" required>
+          <option value="">Seleccione una cuenta</option>
+          <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+          <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+          <option>Diego Salas — diego.salas@ejemplo.test</option>
+          <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+          <option>Lucía Ferrer — lucia.ferrer@ejemplo.test</option>
+          <option>Martín Peña — martin.pena@ejemplo.test</option>
+        </select>
+        <span class="field__hint">El lead principal es obligatorio: sin uno, el equipo no puede operar. Un equipo admite un máximo de dos leads (principal + sucesor).</span>
+      </div>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-dialog-close>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Asignar lead principal</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirmación destructiva (personas: promover sucesor / retirar sucesor) -->
+<dialog id="confirm-dialog" class="dialog dialog--danger" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dialog__head">
+    <h2 id="confirm-title">Confirmar acción</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-confirm-cancel aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="dialog__body">
+    <div class="dialog__warn">
+      <span aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+      <p id="confirm-text" style="margin:0"></p>
+    </div>
+    <p class="small muted">Esta acción no se puede deshacer.</p>
+  </div>
+  <div class="dialog__foot">
+    <button type="button" class="btn" data-confirm-cancel autofocus>Cancelar</button>
+    <button type="button" class="btn btn--danger" id="confirm-ok"><span id="confirm-ok-label">Confirmar</span></button>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

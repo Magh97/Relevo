@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<main id="contenido" class="auth-page">
+  <div class="auth-card" data-tabs>
+    <p class="auth-card__brand">Relevo · Invitación</p>
+    <h1 class="display">Invitación a Ventas</h1>
+    <p class="lead">Valeria Méndez lo invitó a unirse al equipo <strong>Ventas</strong>.</p>
+
+    <dl class="dl" style="margin-bottom:16px">
+      <dt>Invitación para</dt><dd class="mono">lucia.ferrer@ejemplo.test</dd>
+      <dt>Estado</dt><dd><span class="tag tag--muted">Pendiente</span></dd>
+      <dt>Vence</dt><dd class="mono">18/12/2026 14:30 (ART)</dd>
+      <dt>Enlace</dt><dd>De un solo uso</dd>
+    </dl>
+
+    <div class="tabs" role="tablist" aria-label="Variantes de la invitación">
+      <button class="tab" type="button" role="tab" id="tab-new" aria-controls="panel-new" aria-selected="true">Crear contraseña</button>
+      <button class="tab" type="button" role="tab" id="tab-existing" aria-controls="panel-existing" aria-selected="false" tabindex="-1">Ya tengo cuenta</button>
+      <button class="tab" type="button" role="tab" id="tab-invalid" aria-controls="panel-invalid" aria-selected="false" tabindex="-1">Enlace inválido</button>
+    </div>
+
+    <!-- Variante 1: el email no tiene cuenta -->
+    <div id="panel-new" role="tabpanel" aria-labelledby="tab-new">
+      <p class="muted" style="margin-bottom:12px">Este correo no tiene cuenta. Cree una contraseña para unirse al equipo.</p>
+      <form data-mock-form data-toast="Cuenta creada. Se unió al equipo Ventas.">
+        <div class="field">
+          <label for="inv-pass">Contraseña</label>
+          <input class="input" id="inv-pass" name="password" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="inv-pass2">Repetir contraseña</label>
+          <input class="input" id="inv-pass2" name="password2" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit">Crear cuenta y unirme</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Variante 2: el email ya tiene cuenta -->
+    <div id="panel-existing" role="tabpanel" aria-labelledby="tab-existing" hidden>
+      <p class="muted" style="margin-bottom:12px">Este correo ya tiene una cuenta en Relevo. Inicie sesión para unirse al equipo Ventas.</p>
+      <form data-mock-form data-toast="Sesión iniciada. Se unió al equipo Ventas.">
+        <div class="field">
+          <label for="inv-email">Correo electrónico</label>
+          <input class="input" id="inv-email" type="email" value="lucia.ferrer@ejemplo.test" readonly>
+        </div>
+        <div class="field">
+          <label for="inv-login-pass">Contraseña</label>
+          <input class="input" id="inv-login-pass" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit">Iniciar sesión y unirme</button>
+          <a class="btn btn--ghost" href="login.html">Ir al inicio de sesión</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Variante 3: token inválido, usado o expirado -->
+    <div id="panel-invalid" role="tabpanel" aria-labelledby="tab-invalid" hidden>
+      <div class="alert alert--error" role="alert">
+        <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+        <div class="alert__body">
+          <p class="alert__title">La invitación no es válida o ya fue utilizada.</p>
+          <p class="alert__text">El enlace es de un solo uso y puede haber vencido. Solicite una nueva invitación al lead del equipo.</p>
+          <p class="alert__detail">Detalle: 404 Not Found · application/problem+json</p>
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="btn btn--primary" href="login.html">Ir al inicio de sesión</a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="auth-foot">
+    <span>Relevo · Tablero de equipo</span>
+    <span>Enlace de un solo uso.</span>
+    <span class="mono">Ventas · Zona horaria: America/Argentina/Buenos_Aires</span>
+    <a href="index.html">Volver al índice de la maqueta</a>
+    <p class="small muted" style="width:100%;margin:0">El trabajo cambia de manos; el registro queda.</p>
+  </footer>
+</main>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

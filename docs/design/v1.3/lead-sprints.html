@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <div class="team-switch">
+    <button type="button" class="btn team-switch__btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="team-menu">
+      <span>Ventas</span><span class="tag tag--muted">Lead</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+    </button>
+    <div class="popover" id="team-menu" role="menu" aria-label="Cambiar de equipo" hidden>
+      <p class="popover__label">Cambiar de equipo</p>
+      <a class="popover__item" role="menuitem" href="lead-sprints.html" aria-current="true">Ventas <small>Lead</small></a>
+      <a class="popover__item" role="menuitem" href="board-member.html">Soporte <small>Member</small></a>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Navegación principal">
+    <a href="board-lead.html">Tablero</a>
+    <a href="lead-sprints.html" aria-current="page">Sprints</a>
+    <a href="lead-members.html">Miembros</a>
+    <a href="lead-categories.html">Categorías</a>
+    <a href="lead-requests.html">Solicitudes</a>
+  </nav>
+  <div class="topbar__right">
+    <span class="refresh" data-poll><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>valeria.mendez@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">valeria.mendez@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <p class="label">Equipo · Ventas · Zona horaria: America/Argentina/Buenos_Aires</p>
+      <h1>Sprints</h1>
+      <p>Cree, programe y cierre los sprints del equipo. Máximo un sprint activo y uno programado; el cierre es irreversible en esta versión.</p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <!-- Sprint activo -->
+    <section class="panel panel--primary" aria-labelledby="h-activo">
+      <div class="panel__head">
+        <div class="panel__titles">
+          <p class="panel__label">01 / Sprint activo</p>
+          <h2 class="panel__title" id="h-activo">Sprint 14</h2>
+        </div>
+        <span class="tag tag--ok" id="sprint14-status">Activo</span>
+      </div>
+      <div class="panel__body stack stack--sm">
+        <dl class="meta-list">
+          <div><dt>Inicio</dt><dd class="mono">08/12/2026</dd></div>
+          <div><dt>Fin</dt><dd class="mono">21/12/2026 23:59 (ART)</dd></div>
+          <div><dt>Cierre automático</dt><dd>21/12/2026 a las 23:59, hora del equipo</dd></div>
+        </dl>
+        <div class="row">
+          <button type="button" class="btn btn--sm" data-simple-action data-toast="Fechas actualizadas. El cierre automático se recalculó.">Editar fechas</button>
+          <button type="button" class="btn btn--sm btn--danger"
+            data-confirm
+            data-title="¿Cerrar el sprint Sprint 14?"
+            data-text="El cierre no se puede deshacer. Lo completado queda en el historial del sprint; lo no completado pasa al sprint siguiente o a un sprint temporal sin fecha de fin."
+            data-label="Cerrar sprint"
+            data-toast="Sprint cerrado. Lo no completado pasó al sprint siguiente."
+            data-hide-trigger
+            data-mark-selector="#sprint14-status"
+            data-mark-text="Cerrado"
+            data-mark-class="tag tag--muted">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg> Cerrar sprint
+          </button>
+          <a class="btn btn--sm btn--ghost" href="board-lead.html">Ver tablero</a>
+        </div>
+        <p class="small muted">El cierre manual se hace antes de la fecha de fin. Si hay un sprint programado, se activa en ese momento.</p>
+      </div>
+    </section>
+
+    <!-- Escenarios de programación -->
+    <div data-tabs>
+      <div class="tabs" role="tablist" aria-label="Escenario de programación del próximo sprint">
+        <button class="tab" type="button" role="tab" id="tab-con" aria-controls="panel-con" aria-selected="true">Con sprint programado</button>
+        <button class="tab" type="button" role="tab" id="tab-sin" aria-controls="panel-sin" aria-selected="false" tabindex="-1">Sin sprint programado</button>
+      </div>
+
+      <div id="panel-con" role="tabpanel" aria-labelledby="tab-con" class="grid-12">
+        <section class="panel span-6" aria-labelledby="h-programado">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">02 / Próximo sprint</p>
+              <h2 class="panel__title" id="h-programado">Sprint 15</h2>
+            </div>
+            <span class="tag tag--info">Programado</span>
+          </div>
+          <div class="panel__body stack stack--sm">
+            <dl class="meta-list">
+              <div><dt>Inicio</dt><dd class="mono">22/12/2026</dd></div>
+              <div><dt>Fin</dt><dd class="mono">04/01/2027 23:59 (ART)</dd></div>
+            </dl>
+            <div class="row">
+              <button type="button" class="btn btn--sm" data-simple-action data-toast="Fechas actualizadas. El cierre automático se recalculó.">Editar fechas</button>
+            </div>
+            <p class="small muted">Se activa cuando se cierre el Sprint 14 o al llegar su fecha de inicio.</p>
+          </div>
+        </section>
+        <section class="panel span-6" aria-labelledby="h-programar-off">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">03 / Programar</p>
+              <h2 class="panel__title" id="h-programar-off">Crear y programar sprint</h2>
+            </div>
+          </div>
+          <div class="panel__body stack stack--sm">
+            <div class="alert alert--info">
+              <span class="alert__icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
+              <div class="alert__body">
+                <p class="alert__title">Ya existe un sprint programado (Sprint 15).</p>
+                <p class="alert__text">Sólo puede haber un sprint programado a la vez. Cuando el Sprint 15 se active, podrá programar el siguiente.</p>
+                <p class="alert__detail">Detalle: 409 sprint_already_scheduled · application/problem+json</p>
+              </div>
+            </div>
+            <p class="small muted">Vea el formulario habilitado en la pestaña «Sin sprint programado».</p>
+          </div>
+        </section>
+      </div>
+
+      <div id="panel-sin" role="tabpanel" aria-labelledby="tab-sin" class="grid-12" hidden>
+        <section class="panel span-6" aria-labelledby="h-programar-on">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">02 / Programar</p>
+              <h2 class="panel__title" id="h-programar-on">Crear y programar sprint</h2>
+            </div>
+          </div>
+          <form class="panel__body" data-mock-form data-toast="Sprint programado. Se activará al cerrar el sprint activo.">
+            <div class="field">
+              <label for="sprint-nombre">Nombre</label>
+              <input class="input" id="sprint-nombre" name="nombre" placeholder="Sprint 15" required>
+            </div>
+            <div class="grid-2" style="margin-top:12px">
+              <div class="field">
+                <label for="sprint-inicio">Fecha de inicio</label>
+                <input class="input" id="sprint-inicio" name="inicio" type="date" required>
+              </div>
+              <div class="field">
+                <label for="sprint-fin">Fecha de fin</label>
+                <input class="input" id="sprint-fin" name="fin" type="date" required>
+              </div>
+            </div>
+            <p class="small muted" style="margin-top:8px">Se crea como programado porque ya hay un sprint activo. La fecha de fin se interpreta a las 23:59 en la zona horaria del equipo.</p>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary">Programar sprint</button>
+            </div>
+          </form>
+        </section>
+        <section class="panel span-6" aria-labelledby="h-sin-programado">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">03 / Próximo sprint</p>
+              <h2 class="panel__title" id="h-sin-programado">Sin sprint programado</h2>
+            </div>
+          </div>
+          <div class="panel__body">
+            <div class="empty">
+              <span class="empty__fig" aria-hidden="true"></span>
+              <p class="empty__title">No hay un sprint programado.</p>
+              <p class="empty__text">Si cierra el sprint activo sin un sprint programado, el sistema crea un sprint temporal sin fecha de fin hasta que usted fije una.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Histórico -->
+    <section class="panel" aria-labelledby="h-historico">
+      <div class="panel__head">
+        <div class="panel__titles">
+          <p class="panel__label">04 / Histórico</p>
+          <h2 class="panel__title" id="h-historico">Sprints cerrados</h2>
+        </div>
+        <span class="tag tag--muted">Solo lectura</span>
+      </div>
+      <div class="panel__body panel__body--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Sprints cerrados del equipo Ventas</caption>
+            <thead>
+              <tr><th scope="col">Sprint</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Estado</th><th scope="col">Acción</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="strong">Sprint 13</td>
+                <td class="mono small">24/11/2026</td>
+                <td class="mono small">07/12/2026 23:59 (ART)</td>
+                <td><span class="tag tag--muted">Cerrado</span></td>
+                <td><a href="states.html#sprint-cerrado">Ver histórico (solo lectura)</a></td>
+              </tr>
+              <tr>
+                <td class="strong">Sprint 12</td>
+                <td class="mono small">10/11/2026</td>
+                <td class="mono small">23/11/2026 23:59 (ART)</td>
+                <td><span class="tag tag--muted">Cerrado</span></td>
+                <td><a href="states.html#sprint-cerrado">Ver histórico (solo lectura)</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel__foot">Un sprint cerrado no se reabre en v1. Lo completado queda como histórico de solo lectura para el lead.</div>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirm-dialog" class="dialog dialog--danger" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dialog__head">
+    <h2 id="confirm-title">Confirmar acción</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-confirm-cancel aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="dialog__body">
+    <div class="dialog__warn">
+      <span aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+      <p id="confirm-text" style="margin:0"></p>
+    </div>
+    <p class="small muted">Esta acción no se puede deshacer.</p>
+  </div>
+  <div class="dialog__foot">
+    <button type="button" class="btn" data-confirm-cancel autofocus>Cancelar</button>
+    <button type="button" class="btn btn--danger" id="confirm-ok"><span id="confirm-ok-label">Confirmar</span></button>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

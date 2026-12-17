@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app has-emulation">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<div class="emulation-band" role="status" aria-label="Estado de emulación">
+  <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+  <span class="emulation-band__text">Emulando a Valeria Méndez — solo lectura</span>
+  <span class="emulation-band__note">Ventas · Lead</span>
+  <div class="emulation-band__actions">
+    <a class="btn btn--sm btn--on-dark" href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Salir de emulación</a>
+  </div>
+</div>
+
+<header class="topbar">
+  <span class="wordmark">Relevo</span>
+  <span class="tag tag--muted">Ventas</span>
+  <span class="tag tag--muted">Lead</span>
+  <div class="topbar__right">
+    <span class="refresh" data-poll><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+    <span class="tag tag--info"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Solo lectura</span>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <p class="label">Equipo · Ventas · Emulación de lead</p>
+      <h1>Tablero</h1>
+      <div class="board-head__meta" role="group" aria-label="Datos de los sprints">
+        <span class="sprint-fact"><span class="label">Sprint activo</span> <strong>Sprint 14</strong></span>
+        <span class="sprint-fact"><span class="label">Fecha de fin</span> <span class="mono">21/12/2026 23:59 (ART)</span></span>
+        <span class="sprint-fact"><span class="label">Próximo sprint</span> <span class="mono">Sprint 15 · 22/12/2026 – 04/01/2027</span></span>
+        <span class="tag tag--info"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Solo lectura</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert--info" role="note" style="margin-bottom:12px">
+    <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-eye"></use></svg></span>
+    <div class="alert__body">
+      <p class="alert__title">Está viendo el tablero como Valeria Méndez (Lead).</p>
+      <p class="alert__text">La emulación es de solo lectura: ve todas las tarjetas del equipo, pero no hay controles de escritura (mover, bloquear, editar, reasignar, gestionar sprints). Para volver a la consola use «Salir de emulación» en la banda superior.</p>
+    </div>
+  </div>
+
+  <div class="board" data-board-readonly aria-label="Tablero del equipo Ventas en modo de solo lectura">
+
+    <section class="column" id="col-todo" data-col="todo" aria-labelledby="h-todo">
+      <div class="column__head">
+        <h2 class="column__title" id="h-todo">To-do</h2>
+        <span class="led led--muted" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <article class="card" data-card-id="TAR-1042">
+          <div class="card__top">
+            <h3 class="card__title">Armar propuesta para distribuidor Norte</h3>
+            <span class="tag">Venta</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Diego Salas</span><span class="mono">TAR-1042</span></p>
+        </article>
+        <article class="card" data-card-id="TAR-1045">
+          <div class="card__top">
+            <h3 class="card__title">Actualizar catálogo de precios de diciembre</h3>
+            <span class="tag">Precios</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Camila Rojas</span><span class="mono">TAR-1045</span></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="col-in-progress" data-col="in-progress" aria-labelledby="h-progress">
+      <div class="column__head">
+        <h2 class="column__title" id="h-progress">In Progress</h2>
+        <span class="led led--ok" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <article class="card" data-card-id="TAR-1031">
+          <div class="card__top">
+            <h3 class="card__title">Negociar condiciones de pago con proveedor Andes</h3>
+            <span class="tag">Compra</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Valeria Méndez</span><span class="mono">TAR-1031</span></p>
+        </article>
+        <article class="card" data-card-id="TAR-1036">
+          <div class="card__top">
+            <h3 class="card__title">Corregir cálculo de descuento por volumen</h3>
+            <span class="tag">Fix</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Diego Salas</span><span class="mono">TAR-1036</span></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="column column--blocked" id="col-blocked" data-col="blocked" aria-labelledby="h-blocked">
+      <div class="column__head">
+        <h2 class="column__title" id="h-blocked">Blocked</h2>
+        <span class="led led--warn" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>1</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <article class="card card--blocked" data-card-id="TAR-1028" data-origin="in-progress">
+          <div class="card__top">
+            <h3 class="card__title">Enviar contrato firmado a cliente Pampa</h3>
+            <span class="tag">Venta</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Camila Rojas</span><span class="mono">TAR-1028</span></p>
+          <div class="card__flags"><span class="tag tag--blocked"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason">Motivo: A la espera de la firma del apoderado del cliente.</p>
+          <p class="card__reason">Columna de origen: In Progress</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="col-completed" data-col="completed" aria-labelledby="h-completed">
+      <div class="column__head">
+        <h2 class="column__title" id="h-completed">Completed</h2>
+        <span class="led led--muted" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <article class="card" data-card-id="TAR-1019">
+          <div class="card__top">
+            <h3 class="card__title">Cerrar pedido de muestras para feria</h3>
+            <span class="tag">Compra</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Diego Salas</span><span class="mono">TAR-1019</span></p>
+        </article>
+        <article class="card" data-card-id="TAR-1022">
+          <div class="card__top">
+            <h3 class="card__title">Publicar lista de precios mayoristas</h3>
+            <span class="tag">Venta</span>
+          </div>
+          <p class="card__meta"><span>Responsable: Valeria Méndez</span><span class="mono">TAR-1022</span></p>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

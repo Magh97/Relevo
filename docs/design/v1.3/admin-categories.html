@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Categorías globales</h1>
+        <p>Catálogo global de categorías. Se pueden crear, renombrar y activar o desactivar; nunca se borran. Cada equipo decide después qué globales activa.</p>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <section class="panel panel--primary span-8" aria-labelledby="h-catalogo">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Catálogo</p>
+            <h2 class="panel__title" id="h-catalogo">Catálogo global</h2>
+          </div>
+          <span class="tag tag--muted">7 categorías</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Categorías globales del catálogo y su estado</caption>
+              <thead>
+                <tr><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="strong">Diseño</td>
+                  <td><span class="tag tag--ok" id="gcat-diseno">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-diseno" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Desarrollo</td>
+                  <td><span class="tag tag--ok" id="gcat-desarrollo">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-desarrollo" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Fix</td>
+                  <td><span class="tag tag--ok" id="gcat-fix">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-fix" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Compra</td>
+                  <td><span class="tag tag--ok" id="gcat-compra">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-compra" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Venta</td>
+                  <td><span class="tag tag--ok" id="gcat-venta">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-venta" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Soporte</td>
+                  <td><span class="tag tag--ok" id="gcat-soporte">Activa</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="on" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-soporte" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Desactivar</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td class="strong">Logística</td>
+                  <td><span class="tag tag--muted" id="gcat-logistica">Inactiva</span></td>
+                  <td class="cell-actions"><div class="row">
+                    <button type="button" class="btn btn--sm" data-simple-action data-toast="Nombre actualizado.">Renombrar</button>
+                    <button type="button" class="btn btn--sm" data-toggle data-state="off" aria-pressed="false"
+                      data-label-on="Desactivar" data-label-off="Reactivar"
+                      data-mark-selector="#gcat-logistica" data-mark-on="Activa" data-mark-off="Inactiva"
+                      data-mark-class-on="tag tag--ok" data-mark-class-off="tag tag--muted"
+                      data-toast-on="Categoría global reactivada." data-toast-off="Categoría global desactivada. Las tarjetas existentes la conservan.">Reactivar</button>
+                  </div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel__foot">Las categorías no se borran. Desactivar una categoría global no elimina las tarjetas que la usan; los equipos que ya la tenían activa conservan la categoría en sus tarjetas existentes.</div>
+      </section>
+
+      <section class="panel panel--primary span-4" aria-labelledby="h-nueva-global">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">02 / Alta</p>
+            <h2 class="panel__title" id="h-nueva-global">Nueva categoría global</h2>
+          </div>
+        </div>
+        <form class="panel__body" data-mock-form data-toast="Categoría global creada.">
+          <div class="field">
+            <label for="gcat-nombre">Nombre</label>
+            <input class="input" id="gcat-nombre" name="nombre" required>
+            <span class="field__hint">Si el nombre ya existe en el catálogo, la API responde 409.</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary">Crear categoría global</button>
+          </div>
+        </form>
+        <div class="panel__foot">Queda disponible para que cada lead la active en su equipo. No aparece en un equipo hasta que su lead la activa.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

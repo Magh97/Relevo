@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body>
+<main class="index-shell">
+  <header class="index-head">
+    <div>
+      <p class="label">Maqueta estática · v1.3 · 2026-12-17 · dirección «Tormenta en el mar»</p>
+      <h1 class="display" style="margin-top:8px">Relevo — Tablero de equipo</h1>
+      <p>Índice de pantallas de la maqueta navegable. HTML, CSS y JS básico, sin frameworks ni red: abrir con doble clic en <span class="mono">index.html</span>. Datos falsos realistas en español. El sistema de diseño está en <a href="design-system.md">design-system.md</a> y las decisiones en <a href="SUPUESTOS.md">SUPUESTOS.md</a>.</p>
+    </div>
+    <div class="row">
+      <span class="tag tag--info"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Sin modo oscuro en v1</span>
+      <span class="tag tag--muted">Desktop-first · ≥ 1280 px</span>
+    </div>
+  </header>
+
+  <section class="index-section" aria-labelledby="s-acceso">
+    <h2 id="s-acceso">Acceso</h2>
+    <div class="grid-2">
+      <article class="panel panel--primary">
+        <div class="panel__head"><h3 class="panel__title">Login</h3><span class="label">Acceso</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Correo y contraseña. El envío muestra la carga («Ingresando…») y luego el error de credenciales con el <span class="mono">problem+json</span> traducido.</p>
+          <p><a href="login.html">Abrir login.html</a></p>
+        </div>
+      </article>
+      <article class="panel panel--primary">
+        <div class="panel__head"><h3 class="panel__title">Invitación pública</h3><span class="label">/invite/{token}</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Encabezada por el nombre del equipo. Tres variantes: crear contraseña (cuenta nueva), iniciar sesión para unirse (cuenta existente) y enlace inválido o vencido.</p>
+          <p><a href="invite.html">Abrir invite.html</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="index-section" aria-labelledby="s-tablero">
+    <h2 id="s-tablero">Tablero y member</h2>
+    <div class="grid-2">
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Tablero · member</h3><span class="label">Soporte · Member</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Valeria Méndez en Soporte: sólo sus tarjetas. Columnas fijas, bloqueo con motivo en línea, «Mover a…», arrastrar como atajo, detalle con tag de bloqueo, columna To-do vacía. Botón «Nueva tarjeta».</p>
+          <p><a href="board-member.html">Abrir board-member.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Tablero · lead</h3><span class="label">Ventas · Lead</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Valeria Méndez en Ventas: todas las tarjetas del equipo, reasignar responsable, sprint activo con fecha fin y próximo sprint visible. Mismas acciones que el member más reasignar.</p>
+          <p><a href="board-lead.html">Abrir board-lead.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Solicitudes del member</h3><span class="label">Member</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Pedir categoría (nombre + motivo opcional) y ver el estado de las propias: pendiente, aprobada o rechazada.</p>
+          <p><a href="member-requests.html">Abrir member-requests.html</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="index-section" aria-labelledby="s-lead">
+    <h2 id="s-lead">Gestión del lead</h2>
+    <div class="grid-2">
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Sprints</h3><span class="label">Lead</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Activo con fecha fin, próximo programado, crear/programar, cerrar sprint con acento de seguridad y confirmación con consecuencia exacta, histórico cerrado de solo lectura.</p>
+          <p><a href="lead-sprints.html">Abrir lead-sprints.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Miembros</h3><span class="label">Lead</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Filas con rol, invitar mostrando el enlace de un solo uso y su expiración, revocar invitación pendiente, dar de baja a un member con confirmación destructiva.</p>
+          <p><a href="lead-members.html">Abrir lead-members.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Categorías</h3><span class="label">Lead</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Categorías propias del equipo (crear, renombrar, activar/desactivar) y globales con activación opt-in en el equipo.</p>
+          <p><a href="lead-categories.html">Abrir lead-categories.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Solicitudes</h3><span class="label">Lead</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Bandeja del lead: aprobar o rechazar solicitudes pendientes, estados aprobada y rechazada. El estado vacío está en <a href="states.html">states.html</a>.</p>
+          <p><a href="lead-requests.html">Abrir lead-requests.html</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="index-section" aria-labelledby="s-admin">
+    <h2 id="s-admin">Consola admin</h2>
+    <div class="grid-2">
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Equipos</h3><span class="label">Admin</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Crear equipo con zona horaria IANA; cada equipo tiene un Lead principal obligatorio y, opcionalmente, un Lead en preparación (sucesor). Asignar lead principal, designar sucesor, promover sucesor a principal y retirar sucesor (con acento de seguridad y confirmación); retirar al principal sin sucesor queda deshabilitado.</p>
+          <p><a href="admin-teams.html">Abrir admin-teams.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Cuentas</h3><span class="label">Admin</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Crear cuenta, activas e inactivas, desactivar con acento de seguridad y confirmación, resetear contraseña.</p>
+          <p><a href="admin-users.html">Abrir admin-users.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Categorías globales</h3><span class="label">Admin</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Catálogo global: crear, renombrar, activar y desactivar. Nunca borrar.</p>
+          <p><a href="admin-categories.html">Abrir admin-categories.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Log de auditoría</h3><span class="label">Admin</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Tabla paginada y filtrable; detalle antes→después en dos sub-paneles monoespaciados.</p>
+          <p><a href="admin-audit.html">Abrir admin-audit.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Emulación</h3><span class="label">Admin</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Elegir member o lead para emular en solo lectura. Dos vistas emuladas: member y lead, con la banda petróleo fija arriba y sin controles de escritura.</p>
+          <p class="row"><a href="admin-emulate.html">Elegir a quién emular</a> · <a href="emulated.html">Vista emulada (member)</a> · <a href="emulated-lead.html">Vista emulada (lead)</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="index-section" aria-labelledby="s-estados">
+    <h2 id="s-estados">Estados y documentación</h2>
+    <div class="grid-2">
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Estados del sistema</h3><span class="label">Estados</span></div>
+        <div class="panel__body stack stack--sm">
+          <p class="muted">Vacío de tablero y de columna, carga con skeleton estático, errores <span class="mono">problem+json</span> (401, 403, 409, 422), solo lectura por emulación, sprint cerrado, sprint temporal sin fecha fin, «Actualizado hace 12 s» y su variante sin conexión.</p>
+          <p><a href="states.html">Abrir states.html</a></p>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel__head"><h3 class="panel__title">Documentos</h3><span class="label">Diseño v1</span></div>
+        <div class="panel__body stack stack--sm">
+          <p><a href="NOTAS.md">NOTAS.md</a> — cambios de v1.1 respecto de v1 (D-33, D-34).</p>
+          <p><a href="README.md">README.md</a> — cómo abrir la maqueta, mapa y alcance.</p>
+          <p><a href="design-system.md">design-system.md</a> — tokens finales, ratios medidos, componentes y prohibiciones.</p>
+          <p><a href="SUPUESTOS.md">SUPUESTOS.md</a> — supuestos confirmados (M1–M5).</p>
+          <p><a href="CUESTIONARIO.md">CUESTIONARIO.md</a> — cuestionario respondido.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

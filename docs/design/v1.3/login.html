@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<main id="contenido" class="auth-page">
+  <div class="auth-card">
+    <p class="auth-card__brand">Relevo · Tablero de equipo</p>
+    <h1 class="display">Iniciar sesión</h1>
+    <p class="lead">Ingrese con su correo y contraseña.</p>
+
+    <form id="login-form" novalidate>
+      <div id="login-error" class="alert alert--error" role="alert" tabindex="-1" hidden>
+        <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+        <div class="alert__body">
+          <p class="alert__title">El correo o la contraseña no son correctos.</p>
+          <p class="alert__text">Verifique los datos e intente nuevamente.</p>
+          <p class="alert__detail">Detalle: 401 invalid_credentials · application/problem+json</p>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label for="login-email">Correo electrónico</label>
+        <input class="input" id="login-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="nombre@ejemplo.test" required aria-describedby="login-email-hint">
+        <span class="field__hint" id="login-email-hint">El correo con el que fue invitado o su cuenta de administración.</span>
+      </div>
+      <div class="field">
+        <label for="login-pass">Contraseña</label>
+        <input class="input" id="login-pass" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" id="login-submit" type="submit">Iniciar sesión</button>
+      </div>
+    </form>
+    <p class="small muted" style="margin-top:12px">Si olvidó su contraseña, solicite el restablecimiento a un administrador.</p>
+    <p class="small muted" style="margin-top:4px">Maqueta: al enviar se muestra la carga y luego el error de credenciales (no hay autenticación real).</p>
+  </div>
+
+  <footer class="auth-foot">
+    <span>Relevo · Tablero de equipo</span>
+    <span>¿Tiene una invitación? <a href="invite.html">Abrir invitación</a></span>
+    <span>Acceso restringido a cuentas autorizadas.</span>
+    <a href="index.html">Volver al índice de la maqueta</a>
+    <p class="small muted" style="width:100%;margin:0">El trabajo cambia de manos; el registro queda.</p>
+  </footer>
+</main>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

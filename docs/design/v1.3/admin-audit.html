@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Log de auditoría</h1>
+        <p>Registro de todas las mutaciones de datos: actor, equipo, entidad, acción y fecha, con el antes y el después. Sólo lo lee el administrador; nunca incluye contraseñas, hashes, tokens ni identificadores de sesión.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-filtros">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Filtros</p>
+            <h2 class="panel__title" id="h-filtros">Filtrar registros</h2>
+          </div>
+        </div>
+        <form class="panel__body inline-form" data-mock-form data-toast="Filtros aplicados.">
+          <div class="field">
+            <label for="audit-from">Desde</label>
+            <input class="input" id="audit-from" name="from" type="date">
+          </div>
+          <div class="field">
+            <label for="audit-to">Hasta</label>
+            <input class="input" id="audit-to" name="to" type="date">
+          </div>
+          <div class="field">
+            <label for="audit-team">Equipo</label>
+            <select class="select" id="audit-team" name="team">
+              <option value="">Todos</option>
+              <option>Ventas</option><option>Soporte</option><option>Logística</option><option>Global</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="audit-entity">Entidad</label>
+            <select class="select" id="audit-entity" name="entity">
+              <option value="">Todas</option>
+              <option>Tarjeta</option><option>Sprint</option><option>Categoría</option><option>Solicitud</option><option>Cuenta</option><option>Equipo</option><option>Invitación</option><option>Emulación</option>
+            </select>
+          </div>
+          <div class="row">
+            <button type="submit" class="btn btn--primary">Aplicar filtros</button>
+            <button type="reset" class="btn">Limpiar filtros</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel panel--primary" aria-labelledby="h-registros">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">02 / Registros</p>
+            <h2 class="panel__title" id="h-registros">Movimientos</h2>
+          </div>
+          <span class="tag tag--muted">Página 1 de 12</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Registros del log de auditoría ordenados del más reciente al más antiguo</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha (hora nativa)</th>
+                  <th scope="col">Actor</th>
+                  <th scope="col">Equipo</th>
+                  <th scope="col">Entidad</th>
+                  <th scope="col">Acción</th>
+                  <th scope="col">Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono small nowrap">16/12/2026 10:42:08 ART</td>
+                  <td class="mono small">admin@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Emulación #E-0041</td>
+                  <td>Iniciar emulación</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-1" aria-expanded="false" aria-controls="audit-1">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-1" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>— (sin emulación activa)</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>emulación: #E-0041
+admin: admin@ejemplo.test
+emulado: Diego Salas (member)
+equipo: Ventas
+estado: abierta</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">16/12/2026 10:32:44 ART</td>
+                  <td class="mono small">admin@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Membresía tomas.ibarra@ejemplo.test</td>
+                  <td>Designar sucesor</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-8" aria-expanded="false" aria-controls="audit-8">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-8" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>membership: {
+  user: 'tomas.ibarra@ejemplo.test',
+  team: 'Ventas',
+  role: 'member'
+}</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>membership: {
+  user: 'tomas.ibarra@ejemplo.test',
+  team: 'Ventas',
+  role: 'lead',
+  leadKind: 'sucesor'
+}</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">16/12/2026 10:18:09 ART</td>
+                  <td class="mono small">admin@ejemplo.test</td>
+                  <td>Soporte</td>
+                  <td>Membresía tomas.ibarra@ejemplo.test</td>
+                  <td>Asignar lead principal</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-9" aria-expanded="false" aria-controls="audit-9">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-9" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>— (equipo sin lead principal)</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>membership: {
+  user: 'tomas.ibarra@ejemplo.test',
+  team: 'Soporte',
+  role: 'lead',
+  leadKind: 'principal'
+}</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">16/12/2026 10:12:22 ART</td>
+                  <td class="mono small">valeria.mendez@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Tarjeta TAR-1042</td>
+                  <td>Mover</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-2" aria-expanded="false" aria-controls="audit-2">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-2" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>título: Armar propuesta para distribuidor Norte
+columna: To-do
+responsable: Diego Salas</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>título: Armar propuesta para distribuidor Norte
+columna: In Progress
+responsable: Diego Salas</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">15/12/2026 18:05:17 ART</td>
+                  <td class="mono small">valeria.mendez@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Solicitud «Cobranzas»</td>
+                  <td>Aprobar</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-3" aria-expanded="false" aria-controls="audit-3">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-3" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>solicitud: Cobranzas
+estado: pendiente
+solicitante: Diego Salas</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>solicitud: Cobranzas
+estado: aprobada
+categoría del equipo: Cobranzas (activa)</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">15/12/2026 16:20:03 ART</td>
+                  <td class="mono small">admin@ejemplo.test</td>
+                  <td>Logística</td>
+                  <td>Cuenta camila.rojas@ejemplo.test</td>
+                  <td>Desactivar</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-4" aria-expanded="false" aria-controls="audit-4">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-4" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>cuenta: camila.rojas@ejemplo.test
+isActive: true
+sesiones: activas</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>cuenta: camila.rojas@ejemplo.test
+isActive: false
+sesiones: revocadas</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">15/12/2026 09:14:40 ART</td>
+                  <td class="mono small">valeria.mendez@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Tarjeta TAR-1028</td>
+                  <td>Bloquear</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-5" aria-expanded="false" aria-controls="audit-5">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-5" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>título: Enviar contrato firmado a cliente Pampa
+columna: In Progress
+motivo de bloqueo: —</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>título: Enviar contrato firmado a cliente Pampa
+columna: Blocked
+motivo de bloqueo: «A la espera de la firma del apoderado del cliente.»
+columna de origen: In Progress</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">14/12/2026 11:30:09 ART</td>
+                  <td class="mono small">admin@ejemplo.test</td>
+                  <td>Global</td>
+                  <td>Categoría global «Venta»</td>
+                  <td>Crear</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-6" aria-expanded="false" aria-controls="audit-6">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-6" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>—</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>nombre: Venta
+tipo: global
+estado: activa</pre></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="mono small nowrap">13/12/2026 17:02:55 ART</td>
+                  <td class="mono small">valeria.mendez@ejemplo.test</td>
+                  <td>Ventas</td>
+                  <td>Invitación lucia.ferrer@ejemplo.test</td>
+                  <td>Crear</td>
+                  <td><button type="button" class="btn btn--sm" data-audit-open="audit-7" aria-expanded="false" aria-controls="audit-7">Ver detalle</button></td>
+                </tr>
+                <tr class="audit-detail" id="audit-7" hidden>
+                  <td colspan="6" style="background:var(--surface-2)">
+                    <div class="diff">
+                      <div class="diff__panel"><h4>Antes</h4><pre>—</pre></div>
+                      <div class="diff__panel"><h4>Después</h4><pre>invitación: creada
+invitada: lucia.ferrer@ejemplo.test
+equipo: Ventas
+un solo uso: sí
+vence: 18/12/2026 14:30 (ART)</pre></div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pager">
+          <span class="pager__info">Mostrando 1–9 de 134</span>
+          <button type="button" class="btn btn--sm" disabled>Anterior</button>
+          <button type="button" class="btn btn--sm" data-simple-action data-toast="Página 2 (demostración de la maqueta).">Siguiente</button>
+        </div>
+        <div class="panel__foot">Toda mutación de datos queda registrada. Los valores sensibles (contraseñas, hashes, tokens, ids de sesión) nunca entran al log. El estado vacío de los filtros está en <a href="states.html#vacio-log">states.html</a>.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

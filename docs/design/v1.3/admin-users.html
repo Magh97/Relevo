@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Cuentas</h1>
+        <p>Cree cuentas y actívelas o desactívelas. Desactivar revoca las sesiones; la cuenta no se borra y su trabajo permanece. El restablecimiento de contraseña lo realiza el administrador.</p>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <section class="panel panel--primary span-8" aria-labelledby="h-cuentas">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Cuentas</p>
+            <h2 class="panel__title" id="h-cuentas">Cuentas registradas</h2>
+          </div>
+          <span class="tag tag--muted">6 cuentas</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Cuentas registradas, su estado y acciones de administración</caption>
+              <thead>
+                <tr><th scope="col">Cuenta</th><th scope="col">Estado</th><th scope="col">Administrador</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="strong">admin@ejemplo.test</span><div class="small muted">Ana Ruiz</div></td>
+                  <td><span class="tag tag--ok">Activa</span></td>
+                  <td>Sí</td>
+                  <td><span class="small muted">Cuenta de administración.</span></td>
+                </tr>
+                <tr>
+                  <td><span class="strong">valeria.mendez@ejemplo.test</span><div class="small muted">Valeria Méndez</div></td>
+                  <td><span class="tag tag--ok" id="user-status-valeria">Activa</span></td>
+                  <td>No</td>
+                  <td class="cell-actions">
+                    <div class="row">
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Resetear la contraseña de valeria.mendez@ejemplo.test?"
+                        data-text="Se fijará una nueva contraseña y se cerrarán todas sus sesiones."
+                        data-label="Resetear contraseña"
+                        data-toast="Contraseña actualizada. Se cerraron las sesiones de la cuenta.">Resetear contraseña</button>
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Desactivar la cuenta de valeria.mendez@ejemplo.test?"
+                        data-text="No podrá iniciar sesión y se cerrarán sus sesiones. Valeria Méndez es Lead principal de Ventas y tiene sucesor designado (Tomás Ibarra): Tomás Ibarra pasará a ser Lead principal. La cuenta no se borra y su trabajo permanece."
+                        data-label="Desactivar cuenta"
+                        data-toast="Cuenta desactivada. Tomás Ibarra pasó a ser Lead principal de Ventas."
+                        data-mark-selector="#user-status-valeria" data-mark-text="Inactiva" data-mark-class="tag tag--muted"
+                        data-hide-trigger>Desactivar cuenta</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="strong">tomas.ibarra@ejemplo.test</span><div class="small muted">Tomás Ibarra</div></td>
+                  <td><span class="tag tag--ok" id="user-status-tomas">Activa</span></td>
+                  <td>No</td>
+                  <td class="cell-actions">
+                    <div class="row">
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Resetear la contraseña de tomas.ibarra@ejemplo.test?"
+                        data-text="Se fijará una nueva contraseña y se cerrarán todas sus sesiones."
+                        data-label="Resetear contraseña"
+                        data-toast="Contraseña actualizada. Se cerraron las sesiones de la cuenta.">Resetear contraseña</button>
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Desactivar la cuenta de tomas.ibarra@ejemplo.test?"
+                        data-text="No se puede desactivar a un lead principal sin sucesor. Tomás Ibarra es Lead principal de Soporte y no tiene sucesor designado: designe un sucesor en Equipos antes de desactivar la cuenta. La cuenta no se borra y su trabajo permanece."
+                        data-label="Desactivar cuenta"
+                        data-toast="La cuenta no se desactivó: Tomás Ibarra es Lead principal sin sucesor."
+                        data-keep-status>Desactivar cuenta</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="strong">diego.salas@ejemplo.test</span><div class="small muted">Diego Salas</div></td>
+                  <td><span class="tag tag--ok" id="user-status-diego">Activa</span></td>
+                  <td>No</td>
+                  <td class="cell-actions">
+                    <div class="row">
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Resetear la contraseña de diego.salas@ejemplo.test?"
+                        data-text="Se fijará una nueva contraseña y se cerrarán todas sus sesiones."
+                        data-label="Resetear contraseña"
+                        data-toast="Contraseña actualizada. Se cerraron las sesiones de la cuenta.">Resetear contraseña</button>
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Desactivar la cuenta de diego.salas@ejemplo.test?"
+                        data-text="No podrá iniciar sesión y se cerrarán sus sesiones. La cuenta no se borra y su trabajo permanece."
+                        data-label="Desactivar cuenta"
+                        data-toast="Cuenta desactivada. Se cerraron sus sesiones."
+                        data-mark-selector="#user-status-diego" data-mark-text="Inactiva" data-mark-class="tag tag--muted"
+                        data-hide-trigger>Desactivar cuenta</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="strong">camila.rojas@ejemplo.test</span><div class="small muted">Camila Rojas</div></td>
+                  <td><span class="tag tag--muted" id="user-status-camila">Inactiva</span></td>
+                  <td>No</td>
+                  <td class="cell-actions">
+                    <button type="button" class="btn btn--sm"
+                      data-simple-action
+                      data-toast="Cuenta reactivada."
+                      data-mark-selector="#user-status-camila" data-mark-text="Activa" data-mark-class="tag tag--ok"
+                      data-hide-trigger>Reactivar cuenta</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="strong">lucia.ferrer@ejemplo.test</span><div class="small muted">Lucía Ferrer</div></td>
+                  <td><span class="tag tag--ok" id="user-status-lucia">Activa</span></td>
+                  <td>No</td>
+                  <td class="cell-actions">
+                    <div class="row">
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Resetear la contraseña de lucia.ferrer@ejemplo.test?"
+                        data-text="Se fijará una nueva contraseña y se cerrarán todas sus sesiones."
+                        data-label="Resetear contraseña"
+                        data-toast="Contraseña actualizada. Se cerraron las sesiones de la cuenta.">Resetear contraseña</button>
+                      <button type="button" class="btn btn--sm btn--danger"
+                        data-confirm
+                        data-title="¿Desactivar la cuenta de lucia.ferrer@ejemplo.test?"
+                        data-text="No se puede desactivar a un lead principal sin sucesor. Lucía Ferrer es Lead principal de Logística y no tiene sucesor designado: designe un sucesor en Equipos antes de desactivar la cuenta. La cuenta no se borra y su trabajo permanece."
+                        data-label="Desactivar cuenta"
+                        data-toast="La cuenta no se desactivó: Lucía Ferrer es Lead principal sin sucesor."
+                        data-keep-status>Desactivar cuenta</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel__foot">Las cuentas no se borran: se desactivan. Una cuenta desactivada no puede iniciar sesión; su trabajo y el log de auditoría se conservan. Si la cuenta es Lead principal sin sucesor, no se puede desactivar; si tiene sucesor designado, el sucesor pasa a ser Lead principal.</div>
+      </section>
+
+      <section class="panel panel--primary span-4" aria-labelledby="h-crear-cuenta">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">02 / Alta</p>
+            <h2 class="panel__title" id="h-crear-cuenta">Crear cuenta</h2>
+          </div>
+        </div>
+        <form class="panel__body" data-mock-form data-toast="Cuenta creada.">
+          <div class="field">
+            <label for="new-user-email">Correo electrónico</label>
+            <input class="input" id="new-user-email" name="email" type="email" inputmode="email" placeholder="persona@ejemplo.test" required>
+          </div>
+          <div class="field">
+            <label for="new-user-pass">Contraseña inicial</label>
+            <input class="input" id="new-user-pass" name="password" type="password" autocomplete="new-password" required>
+            <span class="field__hint">Comuníquela a la persona por un canal seguro; si se olvida, usted puede resetearla desde esta consola.</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary">Crear cuenta</button>
+          </div>
+        </form>
+        <div class="panel__foot">La cuenta se crea activa y sin equipos. Para incorporarla, asígnele un lead desde Equipos o pida al lead del equipo que la invite.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="confirm-dialog" class="dialog dialog--danger" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dialog__head">
+    <h2 id="confirm-title">Confirmar acción</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-confirm-cancel aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="dialog__body">
+    <div class="dialog__warn">
+      <span aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+      <p id="confirm-text" style="margin:0"></p>
+    </div>
+    <p class="small muted">Esta acción no se puede deshacer.</p>
+  </div>
+  <div class="dialog__foot">
+    <button type="button" class="btn" data-confirm-cancel autofocus>Cancelar</button>
+    <button type="button" class="btn btn--danger" id="confirm-ok"><span id="confirm-ok-label">Confirmar</span></button>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

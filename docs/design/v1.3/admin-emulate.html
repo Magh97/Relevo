@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo — Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Relevo</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Emulación</h1>
+        <p>Inicie una emulación de solo lectura para revisar el tablero como lo ve un member o un lead. El inicio y el fin quedan registrados en el log de auditoría; no se puede emular a otro administrador.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="alert alert--info" role="note">
+        <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-eye"></use></svg></span>
+        <div class="alert__body">
+          <p class="alert__title">La emulación es de solo lectura.</p>
+          <p class="alert__text">Durante la emulación no hay controles de escritura en el tablero. La única escritura permitida es salir de la emulación (y cerrar sesión). La sesión de emulación se abre y se cierra en el log.</p>
+        </div>
+      </div>
+
+      <section class="panel panel--primary" aria-labelledby="h-emulables">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Usuarios emulables</p>
+            <h2 class="panel__title" id="h-emulables">Elegir a quién emular</h2>
+          </div>
+          <span class="tag tag--muted">Member o lead</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Usuarios member y lead disponibles para emulación de solo lectura</caption>
+              <thead>
+                <tr><th scope="col">Usuario</th><th scope="col">Equipo</th><th scope="col">Rol</th><th scope="col">Acción</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="strong">Diego Salas</span><div class="small muted mono">diego.salas@ejemplo.test</div></td>
+                  <td>Ventas</td>
+                  <td><span class="tag tag--muted">Member</span></td>
+                  <td class="cell-actions">
+                    <a class="btn btn--sm btn--primary" href="emulated.html"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg> Iniciar emulación</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="strong">Valeria Méndez</span><div class="small muted mono">valeria.mendez@ejemplo.test</div></td>
+                  <td>Ventas</td>
+                  <td><span class="tag tag--muted">Lead</span></td>
+                  <td class="cell-actions">
+                    <a class="btn btn--sm btn--primary" href="emulated-lead.html"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg> Iniciar emulación</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel__foot">La maqueta incluye dos vistas emuladas de ejemplo: <a href="emulated.html">member (Diego Salas, Ventas)</a> y <a href="emulated-lead.html">lead (Valeria Méndez, Ventas)</a>. Las cuentas de administración no se pueden emular.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
