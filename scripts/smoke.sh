@@ -45,7 +45,7 @@ if ! grep -Fq 'El trabajo cambia de manos; el registro queda.' "${site_html}"; t
   echo "FAIL: GET ${BASE_URL}/sitio/ no contiene el tagline" >&2
   exit 1
 fi
-if ! grep -Fq 'https://github.com/Magh97/Relevo/archive/refs/tags/v1.1.0.zip' "${site_html}"; then
+if ! grep -Fq 'https://github.com/Magh97/Relevo/archive/refs/tags/v1.1.1.zip' "${site_html}"; then
   echo "FAIL: GET ${BASE_URL}/sitio/ no contiene la URL de descarga" >&2
   exit 1
 fi
@@ -57,4 +57,4 @@ if grep -Fq 'v1.0.0' "${site_html}"; then
   echo "FAIL: GET ${BASE_URL}/sitio/ todavía contiene la versión anterior v1.0.0" >&2
   exit 1
 fi
-echo "OK: GET ${BASE_URL}/sitio/ -> HTTP 200 (título, tagline, URL de descarga v1.1.0 y configuración inicial guiada)"
+echo "OK: GET ${BASE_URL}/sitio/ -> HTTP 200 (título, tagline, URL de descarga v1.1.1 y configuración inicial guiada)"

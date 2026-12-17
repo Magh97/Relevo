@@ -2,7 +2,7 @@
 
 <p><img src="docs/brand/isotipo.svg" width="44" height="44" alt="Isotipo de Relevo: dos cuadrados desplazados"> <strong>El trabajo cambia de manos; el registro queda.</strong></p>
 
-**Relevo** es un tablero de tareas por estado con **4 columnas fijas** (To-do / In Progress / Blocked / Completed), multi-equipo y con roles **member / lead / admin**. Cada equipo tiene su propio tablero, sprint activo, zona horaria y categorías; un usuario puede pertenecer a varios equipos con rol distinto en cada uno. Esta es la **v1** (sin tiempo real, sin correo saliente y sin métricas). La release **`v1.1.0`** agrega la **instalación inicial guiada por web** (`/setup`): en el primer arranque se crean la cuenta de administrador y la dirección de la instancia sin editar archivos ni ejecutar SQL. **Marca:** «Relevo» (descriptor «Tablero de equipo»); los identificadores técnicos internos (`tablero` como base/servicio, cookie `tablero_session`, proyecto `Tablero.Api`) conservan su nombre para no romper datos ni configuración.
+**Relevo** es un tablero de tareas por estado con **4 columnas fijas** (To-do / In Progress / Blocked / Completed), multi-equipo y con roles **member / lead / admin**. Cada equipo tiene su propio tablero, sprint activo, zona horaria y categorías; un usuario puede pertenecer a varios equipos con rol distinto en cada uno. Esta es la **v1** (sin tiempo real, sin correo saliente y sin métricas). La release **`v1.1.1`** agrega la **instalación inicial guiada por web** (`/setup`): en el primer arranque se crean la cuenta de administrador y la dirección de la instancia sin editar archivos ni ejecutar SQL. **Marca:** «Relevo» (descriptor «Tablero de equipo»); los identificadores técnicos internos (`tablero` como base/servicio, cookie `tablero_session`, proyecto `Tablero.Api`) conservan su nombre para no romper datos ni configuración.
 
 **Comunidad:** presentación y descarga en la landing **<https://magh97.github.io/Relevo/>** · código fuente en **<https://github.com/Magh97/Relevo>** · licencia **MIT** ([`LICENSE`](LICENSE)). El sitio estático de `web/public/sitio/` se sirve en `/sitio/` en cada instalación y se publica **sólo** como página estática en GitHub Pages con [`.github/workflows/pages.yml`](.github/workflows/pages.yml); la app, la API y la base de datos no se publican: cada equipo instala su propia instancia.
 
@@ -10,7 +10,7 @@
 
 ## Instalación para la comunidad
 
-Relevo se distribuye como **código fuente** de la etiqueta `v1.1.0` ([archivo `.zip`](https://github.com/Magh97/Relevo/archive/refs/tags/v1.1.0.zip)): no hay binario ni imagen publicada en un registry; la imagen se construye en su propio servidor. Los tres destinos usan el **mismo `docker-compose.yml`** (servicios `db`, `api`, `web` y `proxy`; único puerto publicado `8080` en `proxy`), que es el **compose comunitario**: no incluye credenciales de administrador ni datos demo.
+Relevo se distribuye como **código fuente** de la etiqueta `v1.1.1` ([archivo `.zip`](https://github.com/Magh97/Relevo/archive/refs/tags/v1.1.1.zip)): no hay binario ni imagen publicada en un registry; la imagen se construye en su propio servidor. Los tres destinos usan el **mismo `docker-compose.yml`** (servicios `db`, `api`, `web` y `proxy`; único puerto publicado `8080` en `proxy`), que es el **compose comunitario**: no incluye credenciales de administrador ni datos demo.
 
 **Requisitos:** Docker Desktop / Docker Compose en el host. No hace falta .NET ni Node locales para levantar la aplicación (sólo si se corren las pruebas o el build de `web/`, ver §1). No hay que editar `ADMIN_EMAIL`/`ADMIN_PASSWORD` ni ejecutar SQL: la base se inicializa con las migraciones `0001`–`0004` y la primera visita guía la configuración.
 
@@ -403,7 +403,7 @@ Referencia completa: [`docs/security/P-18-revision.md`](docs/security/P-18-revis
 - [`docs/security/P-18-revision.md`](docs/security/P-18-revision.md) — revisión de seguridad y fixes aplicados.
 - [`db/README.md`](db/README.md) y [`tests/README.md`](tests/README.md) — detalle de BD/seed y de las suites.
 
-Estado al cierre de v1: **P-01 a P-19 entregados y verificados; P-19 PASS 25/25; P-20 (este README) en curso/entregado.** Release **v1.1.0**: **P-31** (migración `0004`, endpoints `/api/setup/*`, token y guardia `SETUP_REQUIRED`), **P-32** (pantalla `/setup` y ruteo por estado) y **P-33** (compose base comunitario + `docker-compose.dev.yml`, README y sitio) integrados.
+Estado al cierre de v1: **P-01 a P-19 entregados y verificados; P-19 PASS 25/25; P-20 (este README) en curso/entregado.** Release **v1.1.1**: **P-31** (migración `0004`, endpoints `/api/setup/*`, token y guardia `SETUP_REQUIRED`), **P-32** (pantalla `/setup` y ruteo por estado) y **P-33** (compose base comunitario + `docker-compose.dev.yml`, README y sitio) integrados.
 
 ---
 
