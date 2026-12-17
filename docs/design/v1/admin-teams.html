@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipos · Administración · Tablero</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Tablero</a>
+  <span class="tag tag--muted">Administración</span>
+  <div class="topbar__right">
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>admin@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">admin@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="Navegación de administración">
+    <p class="sidebar__title">Consola</p>
+    <a href="admin-teams.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg> Equipos</a>
+    <a href="admin-users.html"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Cuentas</a>
+    <a href="admin-categories.html"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg> Categorías globales</a>
+    <a href="admin-audit.html"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg> Log de auditoría</a>
+    <a href="admin-emulate.html"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Emulación</a>
+    <p class="sidebar__foot">admin@ejemplo.test<br>Sin acceso al tablero salvo emulación de solo lectura.</p>
+  </aside>
+
+  <main id="contenido" class="admin-main">
+    <div class="page-head">
+      <div>
+        <p class="label">Consola de administración</p>
+        <h1>Equipos</h1>
+        <p>Cree equipos con su zona horaria IANA y asigne o revoque leads. Todo equipo tiene al menos un lead; el administrador no accede al tablero.</p>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <section class="panel panel--primary span-8" aria-labelledby="h-equipos">
+        <div class="panel__head">
+          <div class="panel__titles">
+            <p class="panel__label">01 / Equipos</p>
+            <h2 class="panel__title" id="h-equipos">Equipos registrados</h2>
+          </div>
+          <span class="tag tag--muted">3 equipos</span>
+        </div>
+        <div class="panel__body panel__body--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Equipos registrados, su zona horaria y sus leads</caption>
+              <thead>
+                <tr><th scope="col">Equipo</th><th scope="col">Zona horaria (IANA)</th><th scope="col">Leads</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody>
+                <tr id="team-ventas">
+                  <td class="strong">Ventas</td>
+                  <td class="mono small">America/Argentina/Buenos_Aires</td>
+                  <td id="lead-cell-ventas">Valeria Méndez, Tomás Ibarra</td>
+                  <td class="cell-actions">
+                    <button type="button" class="btn btn--sm btn--danger"
+                      data-confirm
+                      data-title="¿Revocar el lead de Valeria Méndez en Ventas?"
+                      data-text="Valeria Méndez pierde la membresía de lead en el equipo Ventas. Su cuenta sigue existiendo y su trabajo permanece."
+                      data-label="Revocar lead"
+                      data-toast="Lead revocado. Valeria Méndez ya no es lead de Ventas."
+                      data-mark-selector="#lead-cell-ventas"
+                      data-mark-text="Tomás Ibarra"
+                      data-hide-trigger>Revocar lead: Valeria Méndez</button>
+                  </td>
+                </tr>
+                <tr id="team-soporte">
+                  <td class="strong">Soporte</td>
+                  <td class="mono small">America/Argentina/Buenos_Aires</td>
+                  <td>Tomás Ibarra</td>
+                  <td><span class="small muted">Único lead: no se puede revocar (409).</span></td>
+                </tr>
+                <tr id="team-logistica">
+                  <td class="strong">Logística</td>
+                  <td class="mono small">America/Argentina/Buenos_Aires</td>
+                  <td>Tomás Ibarra</td>
+                  <td><span class="small muted">Único lead: no se puede revocar (409).</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel__foot">Revocar un lead elimina su membresía de lead en el equipo; no borra su cuenta ni sus tarjetas. La API rechaza con 409 si es el último lead.</div>
+      </section>
+
+      <div class="span-4 stack">
+        <section class="panel panel--primary" aria-labelledby="h-crear-equipo">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">02 / Alta</p>
+              <h2 class="panel__title" id="h-crear-equipo">Crear equipo</h2>
+            </div>
+          </div>
+          <form class="panel__body" data-mock-form data-toast="Equipo creado. El lead asignado ya puede invitar miembros.">
+            <div class="field">
+              <label for="team-nombre">Nombre del equipo</label>
+              <input class="input" id="team-nombre" name="nombre" required>
+            </div>
+            <div class="field">
+              <label for="team-tz">Zona horaria (IANA)</label>
+              <select class="select" id="team-tz" name="timezone" required>
+                <option value="">Seleccione una zona horaria</option>
+                <option>America/Argentina/Buenos_Aires</option>
+                <option>America/Montevideo</option>
+                <option>America/Santiago</option>
+                <option>America/Bogota</option>
+                <option>America/Lima</option>
+                <option>America/Mexico_City</option>
+                <option>Europe/Madrid</option>
+              </select>
+              <span class="field__hint">Se usa para el cierre automático de sprints (23:59 del último día).</span>
+            </div>
+            <div class="field">
+              <label for="team-lead">Lead inicial</label>
+              <select class="select" id="team-lead" name="lead" required>
+                <option value="">Seleccione una cuenta</option>
+                <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+                <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+                <option>Diego Salas — diego.salas@ejemplo.test</option>
+                <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary">Crear equipo</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="h-asignar-lead">
+          <div class="panel__head">
+            <div class="panel__titles">
+              <p class="panel__label">03 / Leads</p>
+              <h2 class="panel__title" id="h-asignar-lead">Asignar lead</h2>
+            </div>
+          </div>
+          <form class="panel__body" data-mock-form data-toast="Lead asignado al equipo.">
+            <div class="field">
+              <label for="assign-team">Equipo</label>
+              <select class="select" id="assign-team" required>
+                <option>Ventas</option><option>Soporte</option><option>Logística</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="assign-user">Cuenta</label>
+              <select class="select" id="assign-user" required>
+                <option value="">Seleccione una cuenta</option>
+                <option>Valeria Méndez — valeria.mendez@ejemplo.test</option>
+                <option>Tomás Ibarra — tomas.ibarra@ejemplo.test</option>
+                <option>Diego Salas — diego.salas@ejemplo.test</option>
+                <option>Camila Rojas — camila.rojas@ejemplo.test</option>
+                <option>Lucía Ferrer — lucia.ferrer@ejemplo.test</option>
+              </select>
+              <span class="field__hint">Si la cuenta ya es member del equipo, se promueve a lead; si no pertenece, se crea la membresía de lead.</span>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary">Asignar lead</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="confirm-dialog" class="dialog dialog--danger" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dialog__head">
+    <h2 id="confirm-title">Confirmar acción</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-confirm-cancel aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="dialog__body">
+    <div class="dialog__warn">
+      <span aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+      <p id="confirm-text" style="margin:0"></p>
+    </div>
+    <p class="small muted">Esta acción no se puede deshacer.</p>
+  </div>
+  <div class="dialog__foot">
+    <button type="button" class="btn" data-confirm-cancel autofocus>Cancelar</button>
+    <button type="button" class="btn btn--danger" id="confirm-ok"><span id="confirm-ok-label">Confirmar</span></button>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

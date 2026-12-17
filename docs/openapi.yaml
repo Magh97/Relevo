@@ -541,6 +541,25 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /teams/{teamId}/members:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Miembros]
+      summary: Roster del equipo para el lead (responsables y gestión de miembros)
+      description: 'Sólo el lead del equipo (member → 403, no-miembro/admin → 404). Orden por lower(email); incluye cuentas activas e inactivas (sólo las activas son asignables como responsable).'
+      responses:
+        '200':
+          description: Miembros del equipo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TeamMember' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /teams/{teamId}/members/{userId}:
     parameters:
       - $ref: '#/components/parameters/TeamId'
@@ -615,7 +634,8 @@ paths:
       - $ref: '#/components/parameters/TeamId'
     post:
       tags: [Admin]
-      summary: Asigna un usuario como lead del equipo (crea la membresía lead o promueve a un member)
+      summary: Asigna un usuario como lead del equipo (principal titular o sucesor en preparación) según kind
+      description: 'Reglas (D-33): principal sólo si el equipo no tiene uno (409 PRIMARY_LEAD_ALREADY_ASSIGNED); sucesor exige principal (409 PRIMARY_LEAD_REQUIRED), máximo 1 (409 SUCCESSOR_ALREADY_ASSIGNED) y no puede ser el principal actual (422). Elegibilidad (AD-18): usuario inexistente 404; cuenta admin 409 ADMIN_NOT_MEMBER; usuario inactivo 422 USER_INACTIVE; si era member se promueve; si no tenía membresía se crea como lead.'
       requestBody:
         required: true
         content:
@@ -623,7 +643,7 @@ paths:
             schema: { $ref: '#/components/schemas/LeadAssign' }
       responses:
         '200':
-          description: Membresía lead
+          description: 'Membresía lead (leadKind principal o sucesor)'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Membership' }
@@ -639,13 +659,51 @@ paths:
       - $ref: '#/components/parameters/UserId'
     delete:
       tags: [Admin]
-      summary: Revoca el lead (elimina su membresía; 409 si es el último lead)
+      summary: 'Retira a un lead del equipo: si es sucesor lo saca; si es principal exige sucesor y lo promueve en la misma operación (sin sucesor: 409 PRIMARY_LEAD_REQUIRED)'
       responses:
-        '204': { description: Membresía lead eliminada }
+        '204': { description: 'Lead retirado; si era el principal, el sucesor pasó a Lead principal' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/teams/{teamId}/leads/{userId}/promote:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Admin]
+      summary: 'Promueve al sucesor a Lead principal: el principal actual sale del equipo y el sucesor pasa a principal en la misma operación'
+      description: 'El userId debe ser el sucesor actual del equipo; si no lo es, 404. Responde la membresía del ahora Lead principal.'
+      responses:
+        '200':
+          description: 'Membresía del ahora Lead principal (leadKind principal)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Membership' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/teams/{teamId}/members:
+    parameters:
+      - $ref: '#/components/parameters/TeamId'
+    get:
+      tags: [Admin]
+      summary: Roster de miembros del equipo para la consola admin (solo admin)
+      description: 'Admin-only. Mismo TeamMember que /teams/{teamId}/members: [{userId,email,role,leadKind,isActive}] ordenado por lower(email), incluye inactivos. Lo usa la consola admin para mostrar lead principal/sucesor y elegir candidatos.'
+      responses:
+        '200':
+          description: Miembros del equipo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TeamMember' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /admin/users:
     get:
@@ -1066,17 +1124,25 @@ components:
 
     Membership:
       type: object
-      required: [userId, teamId, role]
+      required: [userId, teamId, role, leadKind]
       properties:
         userId: { type: string, format: uuid }
         teamId: { type: string, format: uuid }
         role: { type: string, enum: [member, lead] }
+        leadKind:
+          type: [string, 'null']
+          enum: [principal, sucesor, null]
+          description: 'Sólo para role=lead (principal = lead titular único; sucesor = lead en preparación, mismo rol y permisos); null para member'
 
     LeadAssign:
       type: object
-      required: [userId]
+      required: [userId, kind]
       properties:
         userId: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [principal, sucesor]
+          description: 'principal: sólo si el equipo aún no tiene Lead principal (409 PRIMARY_LEAD_ALREADY_ASSIGNED); sucesor: exige principal (409 PRIMARY_LEAD_REQUIRED), máximo 1 (409 SUCCESSOR_ALREADY_ASSIGNED) y no puede ser el principal actual (422)'
 
     Invitation:
       type: object
@@ -1106,6 +1172,16 @@ components:
           type: string
           format: uri
           description: Enlace con token de un solo uso; se devuelve solo en esta respuesta
+
+    TeamMember:
+      type: object
+      required: [userId, email, role, leadKind, isActive]
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [member, lead] }
+        leadKind: { type: [string, 'null'], enum: [principal, sucesor, null] }
+        isActive: { type: boolean, description: Cuenta activa (sólo las activas son asignables como responsable) }
 
     InvitationPublic:
       type: object

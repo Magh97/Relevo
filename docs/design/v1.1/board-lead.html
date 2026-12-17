@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero · Ventas (Lead) · Tablero</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar">
+  <a class="wordmark" href="index.html">Tablero</a>
+  <div class="team-switch">
+    <button type="button" class="btn team-switch__btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="team-menu">
+      <span>Ventas</span><span class="tag tag--muted">Lead</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+    </button>
+    <div class="popover" id="team-menu" role="menu" aria-label="Cambiar de equipo" hidden>
+      <p class="popover__label">Cambiar de equipo</p>
+      <a class="popover__item" role="menuitem" href="board-lead.html" aria-current="true">Ventas <small>Lead</small></a>
+      <a class="popover__item" role="menuitem" href="board-member.html">Soporte <small>Member</small></a>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Navegación principal">
+    <a href="board-lead.html" aria-current="page">Tablero</a>
+    <a href="lead-sprints.html">Sprints</a>
+    <a href="lead-members.html">Miembros</a>
+    <a href="lead-categories.html">Categorías</a>
+    <a href="lead-requests.html">Solicitudes</a>
+  </nav>
+  <div class="topbar__right">
+    <span class="refresh" data-poll><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>valeria.mendez@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">valeria.mendez@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <p class="label">Equipo · Ventas</p>
+      <h1>Tablero</h1>
+      <div class="board-head__meta" role="group" aria-label="Datos de los sprints">
+        <span class="sprint-fact"><span class="label">Sprint activo</span> <strong>Sprint 14</strong></span>
+        <span class="sprint-fact"><span class="label">Fecha de fin</span> <span class="mono">21/12/2026 23:59 (ART)</span></span>
+        <span class="sprint-fact"><span class="label">Próximo sprint</span> <span class="mono">Sprint 15 · 22/12/2026 – 04/01/2027</span></span>
+        <span class="tag tag--muted">Todas las tarjetas del equipo</span>
+      </div>
+    </div>
+    <div class="page-head__actions">
+      <a class="btn btn--ghost" href="lead-sprints.html">Gestionar sprints</a>
+      <button type="button" class="btn btn--primary" data-dialog-open="new-card-dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Nueva tarjeta</button>
+    </div>
+  </div>
+
+  <div class="board" id="board" data-board-role="lead" aria-label="Tablero del equipo Ventas">
+
+    <section class="column" id="col-todo" data-col="todo" aria-labelledby="h-todo">
+      <div class="column__head">
+        <h2 class="column__title" id="h-todo">To-do</h2>
+        <span class="led led--muted" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <div class="empty empty--in-column empty-column" hidden>
+          <p class="empty__title">Sin tarjetas en esta columna.</p>
+          <p class="empty__text">Cree una tarjeta o mueva una aquí.</p>
+        </div>
+
+        <article class="card" data-card-id="TAR-1042" data-title="Armar propuesta para distribuidor Norte" data-desc="Preparar alcance, precios por volumen y condiciones de entrega para la reunión del jueves." data-category="Venta" data-assignee="Diego Salas" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Armar propuesta para distribuidor Norte</button></h3>
+            <span class="tag js-card-cat">Venta</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Diego Salas</span><span class="mono js-card-id">TAR-1042</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card" data-card-id="TAR-1045" data-title="Actualizar catálogo de precios de diciembre" data-desc="Revisar listas mayoristas y minoristas; incorporar los cambios acordados en la reunión de equipo." data-category="Precios" data-assignee="Camila Rojas" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Actualizar catálogo de precios de diciembre</button></h3>
+            <span class="tag js-card-cat">Precios</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Camila Rojas</span><span class="mono js-card-id">TAR-1045</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="col-in-progress" data-col="in-progress" aria-labelledby="h-progress">
+      <div class="column__head">
+        <h2 class="column__title" id="h-progress">In Progress</h2>
+        <span class="led led--ok" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <div class="empty empty--in-column empty-column" hidden>
+          <p class="empty__title">Sin tarjetas en esta columna.</p>
+          <p class="empty__text">Cree una tarjeta o mueva una aquí.</p>
+        </div>
+
+        <article class="card" data-card-id="TAR-1031" data-title="Negociar condiciones de pago con proveedor Andes" data-desc="Definir plazo y descuento por pronto pago; dejar constancia escrita de lo acordado." data-category="Compra" data-assignee="Valeria Méndez" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Negociar condiciones de pago con proveedor Andes</button></h3>
+            <span class="tag js-card-cat">Compra</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Valeria Méndez</span><span class="mono js-card-id">TAR-1031</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card" data-card-id="TAR-1036" data-title="Corregir cálculo de descuento por volumen" data-desc="El descuento se aplica sobre el total y no sobre la línea; revisar el caso de tres o más unidades." data-category="Fix" data-assignee="Diego Salas" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Corregir cálculo de descuento por volumen</button></h3>
+            <span class="tag js-card-cat">Fix</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Diego Salas</span><span class="mono js-card-id">TAR-1036</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <section class="column column--blocked" id="col-blocked" data-col="blocked" aria-labelledby="h-blocked">
+      <div class="column__head">
+        <h2 class="column__title" id="h-blocked">Blocked</h2>
+        <span class="led led--warn" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>1</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <div class="empty empty--in-column empty-column" hidden>
+          <p class="empty__title">Sin tarjetas en esta columna.</p>
+          <p class="empty__text">Cree una tarjeta o mueva una aquí.</p>
+        </div>
+
+        <article class="card card--blocked" data-card-id="TAR-1028" data-title="Enviar contrato firmado a cliente Pampa" data-desc="Compartir el contrato firmado y confirmar la fecha de inicio del servicio." data-category="Venta" data-assignee="Camila Rojas" data-origin="in-progress" data-blocked-motive="A la espera de la firma del apoderado del cliente.">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Enviar contrato firmado a cliente Pampa</button></h3>
+            <span class="tag js-card-cat">Venta</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Camila Rojas</span><span class="mono js-card-id">TAR-1028</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason">Motivo: A la espera de la firma del apoderado del cliente.</p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock>Desbloquear</button>
+            <details class="menu" hidden><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn hidden>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <section class="column" id="col-completed" data-col="completed" aria-labelledby="h-completed">
+      <div class="column__head">
+        <h2 class="column__title" id="h-completed">Completed</h2>
+        <span class="led led--muted" aria-hidden="true"></span>
+        <span class="column__count"><span data-count>2</span> <span class="sr-only">tarjetas</span></span>
+      </div>
+      <div class="column__body">
+        <div class="empty empty--in-column empty-column" hidden>
+          <p class="empty__title">Sin tarjetas en esta columna.</p>
+          <p class="empty__text">Cree una tarjeta o mueva una aquí.</p>
+        </div>
+
+        <article class="card" data-card-id="TAR-1019" data-title="Cerrar pedido de muestras para feria" data-desc="Confirmar cantidades, dirección de entrega y fecha de retiro con el proveedor." data-category="Compra" data-assignee="Diego Salas" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Cerrar pedido de muestras para feria</button></h3>
+            <span class="tag js-card-cat">Compra</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Diego Salas</span><span class="mono js-card-id">TAR-1019</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card" data-card-id="TAR-1022" data-title="Publicar lista de precios mayoristas" data-desc="Enviar la lista actualizada a los distribuidores activos y archivar la versión anterior." data-category="Venta" data-assignee="Valeria Méndez" draggable="true">
+          <div class="card__top">
+            <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Publicar lista de precios mayoristas</button></h3>
+            <span class="tag js-card-cat">Venta</span>
+          </div>
+          <p class="card__meta"><span class="js-card-assignee">Responsable: Valeria Méndez</span><span class="mono js-card-id">TAR-1022</span></p>
+          <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+          <p class="card__reason js-blocked-reason" hidden></p>
+          <div class="card__actions">
+            <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+            <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+            <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+            <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+            <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+          </div>
+          <form class="block-form" data-block-form hidden>
+            <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+            <div class="row">
+              <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+              <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Plantilla para tarjetas nuevas -->
+<template id="card-template">
+  <article class="card" data-card-id="" data-title="" data-desc="" data-category="" data-assignee="" draggable="true">
+    <div class="card__top">
+      <h3 class="card__title"><button type="button" class="card__open js-card-open" data-open-detail>Título</button></h3>
+      <span class="tag js-card-cat" hidden>Categoría</span>
+    </div>
+    <p class="card__meta"><span class="js-card-assignee">Responsable: —</span><span class="mono js-card-id">TAR-0000</span></p>
+    <div class="card__flags"><span class="tag tag--blocked js-blocked-tag" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+    <p class="card__reason js-blocked-reason" hidden></p>
+    <div class="card__actions">
+      <button type="button" class="btn btn--sm" data-unlock hidden>Desbloquear</button>
+      <details class="menu"><summary class="btn btn--sm">Mover a…</summary><ul class="menu__list"><li><button type="button" class="menu__item" data-move-to="todo">To-do</button></li><li><button type="button" class="menu__item" data-move-to="in-progress">In Progress</button></li><li><button type="button" class="menu__item" data-move-to="blocked">Blocked</button></li><li><button type="button" class="menu__item" data-move-to="completed">Completed</button></li></ul></details>
+      <button type="button" class="btn btn--sm" data-block-btn>Bloquear…</button>
+      <button type="button" class="btn btn--sm" data-edit-btn data-dialog-open="edit-dialog">Editar</button>
+      <button type="button" class="btn btn--sm" data-dialog-open="reassign-dialog">Reasignar</button>
+      <button type="button" class="btn btn--sm btn--ghost" data-open-detail>Detalle</button>
+    </div>
+    <form class="block-form" data-block-form hidden>
+      <label>Motivo del bloqueo (obligatorio)<textarea class="textarea" name="motivo" rows="2" required></textarea></label>
+      <div class="row">
+        <button type="submit" class="btn btn--sm btn--primary">Confirmar bloqueo</button>
+        <button type="button" class="btn btn--sm" data-block-cancel>Cancelar</button>
+      </div>
+    </form>
+  </article>
+</template>
+
+<!-- Detalle de tarjeta -->
+<dialog id="card-dialog" class="dialog" aria-labelledby="card-dialog-title">
+  <div class="dialog__head">
+    <h2 id="card-dialog-title">Detalle de tarjeta</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar detalle"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="dialog__body stack stack--sm">
+    <p id="card-dialog-desc" class="muted"></p>
+    <dl class="dl" id="card-dialog-dl"></dl>
+  </div>
+  <div class="dialog__foot"><button type="button" class="btn" data-dialog-close>Cerrar</button></div>
+</dialog>
+
+<!-- Editar tarjeta -->
+<dialog id="edit-dialog" class="dialog" aria-labelledby="edit-dialog-title">
+  <div class="dialog__head">
+    <h2 id="edit-dialog-title">Editar tarjeta</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar edición"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <form id="edit-form">
+    <div class="dialog__body">
+      <div class="field"><label for="edit-title">Título</label><input class="input" id="edit-title" required maxlength="120"></div>
+      <div class="field"><label for="edit-desc">Descripción</label><textarea class="textarea" id="edit-desc"></textarea></div>
+      <div class="field"><label for="edit-category">Categoría</label><select class="select" id="edit-category"><option value="">Sin categoría</option><option>Venta</option><option>Compra</option><option>Precios</option><option>Fix</option><option>Diseño</option><option>Propuestas</option><option>Cobranzas</option></select></div>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-dialog-close>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Reasignar responsable -->
+<dialog id="reassign-dialog" class="dialog" aria-labelledby="reassign-dialog-title">
+  <div class="dialog__head">
+    <h2 id="reassign-dialog-title">Reasignar responsable</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar reasignación"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <form id="reassign-form">
+    <div class="dialog__body">
+      <div class="field">
+        <label for="reassign-select">Responsable</label>
+        <select class="select" id="reassign-select">
+          <option value="">Sin responsable</option>
+          <option>Valeria Méndez</option>
+          <option>Diego Salas</option>
+          <option>Camila Rojas</option>
+        </select>
+        <span class="field__hint">Sólo el lead del equipo puede reasignar tarjetas.</span>
+      </div>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-dialog-close>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Nueva tarjeta -->
+<dialog id="new-card-dialog" class="dialog" aria-labelledby="new-card-title">
+  <div class="dialog__head">
+    <h2 id="new-card-title">Nueva tarjeta</h2>
+    <button type="button" class="btn btn--sm btn--ghost" data-dialog-close aria-label="Cerrar nueva tarjeta"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <form id="new-card-form">
+    <div class="dialog__body">
+      <div class="field"><label for="new-title">Título</label><input class="input" id="new-title" required maxlength="120"></div>
+      <div class="field"><label for="new-desc">Descripción</label><textarea class="textarea" id="new-desc"></textarea></div>
+      <div class="field"><label for="new-category">Categoría</label><select class="select" id="new-category"><option value="">Sin categoría</option><option>Venta</option><option>Compra</option><option>Precios</option><option>Fix</option><option>Diseño</option><option>Propuestas</option><option>Cobranzas</option></select></div>
+      <div class="field" id="new-responsable-field">
+        <label for="new-responsable">Responsable</label>
+        <select class="select" id="new-responsable">
+          <option value="">Sin responsable</option>
+          <option>Valeria Méndez</option>
+          <option>Diego Salas</option>
+          <option>Camila Rojas</option>
+        </select>
+      </div>
+      <p class="small muted" style="margin-top:8px">La tarjeta se crea en To-do.</p>
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" data-dialog-close>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Crear tarjeta</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Tablero · tokens.css — Tokens finales v1 (dirección «Tormenta en el mar»)
+   Ver docs/design/v1/design-system.md para ratios medidos y uso.
+   Modo oscuro: sólo documentado en design-system.md §6.5; fuera de v1.
+   ========================================================================== */
+
+:root {
+  /* --- Color · 60 % fondo ------------------------------------------------ */
+  --bg: #F4F6F9;
+
+  /* --- Color · 30 % superficies y bordes --------------------------------- */
+  --surface: #FFFFFF;
+  --surface-2: #EAEEF3;
+  --border: #CBD5E1;
+  --border-strong: #64748B;
+  --ink: #1E293B;
+  --ink-2: #475569;
+  --ink-disabled: #94A3B8;
+
+  /* --- Color · 10 % acento de seguridad (SÓLO 5 acciones destructivas) --- */
+  --accent-danger: #C2410C;
+  --accent-danger-hover: #9A3412;
+  --accent-danger-active: #7C2D12;
+  --accent-danger-tint: #FDEDE6;
+  --accent-danger-border: #F2B8A0;
+
+  /* --- Enlaces, foco y contexto ------------------------------------------ */
+  --link: #0F4C5C;
+  --link-hover: #0B3A47;
+  --focus: #0F4C5C;
+
+  /* --- Semánticos (retroalimentación, no botones) ------------------------ */
+  --error: #B42318;
+  --error-bg: #FDECEA;
+  --success: #14663C;
+  --success-bg: #E8F4EE;
+  --warning: #7A5200;
+  --warning-bg: #FCF4DC;
+
+  /* --- Emulación, vidrio y realce ---------------------------------------- */
+  --emulation-bg: #0F4C5C;
+  --emulation-border: #0B3A47;
+  --emulation-glass: rgba(15, 76, 92, 0.94);
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --highlight-bg: #E6F2F5;
+  --blocked-hatch: repeating-linear-gradient(
+    135deg,
+    rgba(30, 41, 59, 0.08) 0,
+    rgba(30, 41, 59, 0.08) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+
+  /* --- Tipografía (IBM Plex con fallbacks del sistema, sin CDN) ---------- */
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --text-label: 11px;   /* rótulos mono mayúscula, tracking 0.08em */
+  --text-meta: 12px;    /* metadatos mono */
+  --text-body: 14px;    /* base */
+  --text-card: 14px;
+  --text-panel: 16px;
+  --text-page: 24px;
+  --text-display: 32px;
+
+  /* --- Espaciado (base 4) ------------------------------------------------ */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+
+  /* --- Radios y bordes (0–2 px, sin excepciones) ------------------------- */
+  --radius: 2px;
+  --radius-0: 0;
+  --border-w: 1px;
+  --border-hard: 2px;
+
+  /* --- Profundidad: sólo overlays ---------------------------------------- */
+  --shadow-overlay: 0 12px 32px rgba(15, 23, 42, 0.16);
+
+  /* --- Movimiento (sutil con propósito) ---------------------------------- */
+  --dur-fast: 120ms;
+  --dur-emphasis: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* --- Layout ------------------------------------------------------------ */
+  --header-h: 48px;
+  --band-h: 40px;
+  --sidebar-w: 224px;
+  --col-min: 280px;
+  --content-max: 960px;
+
+  /* --- Breakpoints documentados (para la migración futura a responsive) -- */
+  --bp-sm: 640px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+}

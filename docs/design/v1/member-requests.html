@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solicitudes · Soporte (Member) · Tablero</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar">
+  <a class="wordmark" href="index.html">Tablero</a>
+  <div class="team-switch">
+    <button type="button" class="btn team-switch__btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="team-menu">
+      <span>Soporte</span><span class="tag tag--muted">Member</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>
+    </button>
+    <div class="popover" id="team-menu" role="menu" aria-label="Cambiar de equipo" hidden>
+      <p class="popover__label">Cambiar de equipo</p>
+      <a class="popover__item" role="menuitem" href="lead-requests.html">Ventas <small>Lead</small></a>
+      <a class="popover__item" role="menuitem" href="member-requests.html" aria-current="true">Soporte <small>Member</small></a>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Navegación principal">
+    <a href="board-member.html">Tablero</a>
+    <a href="member-requests.html" aria-current="page">Solicitudes</a>
+  </nav>
+  <div class="topbar__right">
+    <span class="refresh" data-poll><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+    <div class="user-menu">
+      <button type="button" class="btn btn--ghost" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span>valeria.mendez@ejemplo.test</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+      <div class="popover popover--right" id="user-menu" role="menu" aria-label="Cuenta" hidden>
+        <p class="popover__label">Sesión iniciada</p>
+        <p class="popover__meta mono small">valeria.mendez@ejemplo.test</p>
+        <a class="popover__item" role="menuitem" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg> Cerrar sesión</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <p class="label">Equipo · Soporte</p>
+      <h1>Solicitudes de categoría</h1>
+      <p>Pida una categoría para el equipo. El lead la revisa y decide; la solicitud no bloquea la creación de tarjetas.</p>
+    </div>
+  </div>
+
+  <div class="grid-12">
+    <section class="panel panel--primary span-4" aria-labelledby="h-solicitar">
+      <div class="panel__head">
+        <div class="panel__titles">
+          <p class="panel__label">01 / Nueva</p>
+          <h2 class="panel__title" id="h-solicitar">Solicitar categoría</h2>
+        </div>
+      </div>
+      <form class="panel__body" data-mock-form data-toast="Solicitud enviada. Queda pendiente de revisión por el lead.">
+        <div class="field">
+          <label for="req-nombre">Nombre de la categoría</label>
+          <input class="input" id="req-nombre" name="nombre" required>
+        </div>
+        <div class="field">
+          <label for="req-motivo">Motivo (opcional)</label>
+          <textarea class="textarea" id="req-motivo" name="motivo" rows="3"></textarea>
+          <span class="field__hint">Cuente para qué la necesita; ayuda al lead a decidir.</span>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Enviar solicitud</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel panel--primary span-8" aria-labelledby="h-mias">
+      <div class="panel__head">
+        <div class="panel__titles">
+          <p class="panel__label">02 / Seguimiento</p>
+          <h2 class="panel__title" id="h-mias">Mis solicitudes</h2>
+        </div>
+        <span class="tag tag--muted">3 solicitudes</span>
+      </div>
+      <div class="panel__body panel__body--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Solicitudes de categoría enviadas por usted en el equipo Soporte</caption>
+            <thead>
+              <tr>
+                <th scope="col">Categoría</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Enviada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="strong">Reportes semanales</span>
+                  <div class="small muted">Para agrupar los informes de cierre de mes.</div>
+                </td>
+                <td><span class="tag tag--warn">Pendiente</span></td>
+                <td class="mono small">15/12/2026 09:12</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="strong">Documentación</span>
+                  <div class="small muted">Guías y respuestas rápidas del equipo.</div>
+                </td>
+                <td><span class="tag tag--ok">Aprobada</span></td>
+                <td class="mono small">10/12/2026 16:40</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="strong">Facturación</span>
+                  <div class="small muted">Consultas sobre comprobantes y pagos.</div>
+                </td>
+                <td><span class="tag tag--err">Rechazada</span></td>
+                <td class="mono small">28/11/2026 11:05</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel__foot">Las solicitudes no vencen. El estado se actualiza cuando el lead la resuelve.</div>
+    </section>
+  </div>
+</main>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

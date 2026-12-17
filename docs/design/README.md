@@ -1,0 +1,24 @@
+# Diseño de UI — índice y changelog de versiones
+
+Maqueta estática de la UI del tablero de tareas por estado (v1). Cada ronda de observaciones del operador se publica como una **versión nueva** en su propia carpeta; las versiones revisadas no se editan.
+
+## Regla de versionado
+
+1. Cada revisión del operador que pida cambios abre una carpeta nueva `docs/design/vX.Y/` (v1.1, v1.2, v1.3, …): copia de la versión anterior con los cambios aplicados.
+2. La versión anterior queda como **historial congelado** (no se toca).
+3. Cada versión incluye su `NOTAS.md` con la lista numerada de cambios respecto de la anterior, sus vistas/estados cubiertos y pendientes, además de `README.md`, `design-system.md` y los documentos de la ronda.
+4. Este archivo es el índice y changelog; se actualiza al publicar cada versión.
+5. La versión **validada por el operador** es la que `dev` implementa en `web/**` (P-13 a P-16, gate de UI de `docs/PLAN.md`). Ninguna versión es código de producción: es HTML + CSS + JS básico, offline, con datos falsos.
+
+## Versiones
+
+| Versión | Fecha | Documento | Estado | Resumen |
+|---------|-------|-----------|--------|---------|
+| **v1** | 2026-12-16 | [`v1/README.md`](v1/README.md) | Historial (revisada por el operador; no se edita) | Primera maqueta completa: cuestionario y supuestos anti-slop, design system, 17 pantallas HTML + `states.html` + `index.html`, assets (`tokens.css`, `base.css`, `components.css`, `icons.js`, `app.js`), datos falsos en español. Dirección «Tormenta en el mar», `[A+Q 60% + T+H 30% + G 10%]`, tipografía IBM Plex con fallbacks, acento de seguridad `#C2410C` sólo en 5 acciones destructivas. |
+| **v1.1** (ronda C-03) | 2026-12-16 | [`v1.1/README.md`](v1.1/README.md) · [`v1.1/NOTAS.md`](v1.1/NOTAS.md) | Validada por el operador (2026-12-16) | **D-33:** lead principal obligatorio + lead en preparación (sucesor) opcional, máximo 2 leads; `admin-teams.html` con los cuatro estados (sin principal / sin sucesor / con sucesor / designar), confirmaciones destructivas para acciones sobre personas, error `409 primary_lead_required`; textos cruzados en `admin-users.html`, `admin-audit.html` (`leadKind`), `index.html`, `README.md`. **D-34:** combobox autocompletado accesible (ARIA 1.2, filtrado case- y acento-insensible, «Sin resultados», teclado) en los 15 `<select>` de formularios y en el selector de equipo del header (7 → total 22 comboboxes); documentado en `design-system.md` §9.10; `states.html` suma el bloque 12. |
+
+> **Known issue v1.1 (detectado en Chrome sobre la app, 2026-12-16):** en `assets/base.css`, el bloque `@media (max-width: 1023px)` deja la sidebar admin estirada (272 px) con enlaces de 255 px bajo el header; faltan `.admin-shell { align-content: start; }` y `.sidebar { align-self: start; align-items: center; }`. Se corrigió en la app (`web/src/styles/base.css`, commit `2edb92b`, verificado en Chrome a 900/768/1280). `v1.1` no se edita (historial congelado): sincronizar en la próxima versión de maqueta. **Regla del master (`docs/PLAN.md` §10):** la verificación de UI se hace en Chrome real a 1280/900/768; la maqueta no es prueba.
+
+## Cómo revisar una versión
+
+Abrir con doble clic el `index.html` de la carpeta de la versión (funciona con `file://`, sin red ni build). El índice enlaza todas las pantallas y estados; las diferencias respecto de la versión anterior están en el `NOTAS.md` de esa carpeta.

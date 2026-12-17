@@ -1,6 +1,6 @@
 # Registro de decisiones — Tablero de tareas por estado
 
-> Estado: **cerrado** (2026-12-16). Idea 1.0 con las 32 decisiones confirmadas por el operador. Nota de plan confirmada por el master en §7.
+> Estado: **cerrado** (2026-12-16). Idea 1.0 con las 32 decisiones confirmadas por el operador. Nota de plan confirmada por el master en §7. **Cambio post-cierre en §8: D-33 (Lead principal + sucesor en preparación; reemplaza «varios leads» de D-11) y D-34 (combobox autocompletables en formularios)**, surgidos de la revisión de la maqueta.
 > Ordenado por **poder de bloqueo** (tier), no por tema.
 
 ## Cómo leer el tier
@@ -30,7 +30,7 @@
 
 | ID | Decisión |
 |---|---|
-| D-11 | Rol por membresía (`lead` en A y `member` en B es válido); varios leads por equipo; `admin` es global y no tiene acceso al kanban |
+| D-11 | Rol por membresía (`lead` en A y `member` en B es válido); varios leads por equipo; `admin` es global y no tiene acceso al kanban — **matizado por D-33**: 1 Lead principal obligatorio + máx. 1 sucesor en preparación por equipo |
 | D-12 | El `admin` crea el equipo y le asigna un usuario como lead; ese lead invita |
 | D-13 | Invitación = membresía: si el email no tiene usuario, el enlace lo crea; si ya tiene, inicia sesión y se une. Token de un solo uso (expiración propuesta: 7 días) |
 | D-14 | Sprints por equipo, siempre uno activo, con fecha de inicio y fin que configura el lead (matizado por D-25: el fin puede no estar definido) |
@@ -168,3 +168,17 @@ Aritmética: 45 celdas = **21 permitidas** (member 6, lead 10, admin 5) + **24 d
 | A-4 | Zona horaria del equipo en IANA | Confirmado **con convención**: aplicación y BD en **UTC**; en la frontera **front↔API** las fechas viajan en **hora nativa con desplazamiento** (PST, CST, EST…); la UI muestra hora nativa. Las 23:59 de la zona del equipo definen el instante de cierre, que el API convierte y evalúa en UTC |
 
 A-4 no cambia D-26: fija su implementación. La frontera única de conversión es el contrato de la API (P-01); P-11 y P-17 lo prueban.
+
+## 8. Cambio post-cierre (2026-12-16) — revisión de maqueta (D-33, D-34)
+
+Al revisar `docs/design/v1`, el operador corrigió dos reglas y confirmó las recomendaciones:
+
+| ID | Decisión | Reemplaza / afecta |
+|---|---|---|
+| D-33 | **Sucesión de lead en el equipo**: cada equipo tiene **exactamente un Lead principal** (obligatorio) y, opcionalmente, **un lead en preparación (sucesor)** — máximo 2 leads (1 principal + 1 sucesor). El sucesor tiene **los mismos permisos de lead**; la distinción es de designación. Sólo el admin designa, promueve y retira: `POST /admin/teams/{t}/leads {userId, kind:'principal'\|'sucesor'}`; **promover sucesor** → el principal sale del equipo y el sucesor pasa a principal en la misma operación; **retirar al principal** exige sucesor (se promueve en la misma operación), sin sucesor → 409 `PRIMARY_LEAD_REQUIRED`; **desactivar la cuenta** del principal sigue la misma regla; desactivar a un sucesor libera su membresía. Etiquetas UI: «Lead principal» / «Lead en preparación». | Reemplaza «varios leads por equipo» de D-11. Toca BD (`memberships.lead_kind` + migración 0002 + semilla), contrato (`Membership.leadKind`, `LeadAssign.kind`, nuevo `…/promote`), API (P-05), auditoría, smokes y maqueta |
+| D-34 | **Todos los controles de selección de formularios** (select/dropdown) pasan a **combobox autocompletado**: se escribe y filtra, teclado + ARIA, estado «sin resultados»; incluye el selector de equipo del header. En la app real: catálogos paginados (p. ej. log de auditoría, usuarios) filtran/consultan contra el servidor; el resto, en cliente. | `docs/design/**`, `design-system.md`, maqueta y P-13..P-16 |
+
+- **Alternativas rechazadas (D-33):** mantener varios leads planos sin jerarquía (rechazada por el operador: es 1 principal y el segundo sólo existe por sucesión); reemplazo directo del principal sin sucesor (deja al equipo sin lead durante la transición); marca de sucesor en `users` (el rol es por equipo: alguien puede ser principal en A y sucesor en B).
+- **Consecuencia:** como P-05 ya estaba implementado con el contrato viejo, el cambio se ejecuta como C-01 (dba: migración 0002 + semilla), C-02 (dev: API, auditoría y smokes) y C-03 (ui: maqueta v1.1 con principal/sucesor y comboboxes) en `docs/PLAN.md` §9, **antes** de seguir con P-17..P-20.
+- **Adición de contrato para P-14 (2026-12-16):** `GET /teams/{teamId}/members` (sólo el lead del equipo; `TeamMember {userId,email,role,leadKind,isActive}`, orden `lower(email)`) — lectura de apoyo para los combobox de responsable (crear/reasignar) y la gestión de miembros; `member` 403, no-miembro/admin 404. No cambia la matriz de 15 acciones / 45 celdas (`docs/ARQUITECTURA.md` §5 y AD-27).
+- **Adición de contrato para P-16 (2026-12-16):** `GET /admin/teams/{teamId}/members` (sólo admin; `TeamMember {userId,email,role,leadKind,isActive}`, orden `lower(email)`) — roster del equipo para la consola admin (mostrar Lead principal / sucesor y candidatos); no cambia la matriz (`docs/ARQUITECTURA.md` §5 y AD-28).
