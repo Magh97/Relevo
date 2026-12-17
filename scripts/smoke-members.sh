@@ -123,6 +123,36 @@ if(!mem||mem.role!=="member"||mem.leadKind!==null||mem.isActive!==true){console.
 if(!inact||inact.role!=="member"||inact.leadKind!==null||inact.isActive!==false){console.error("inactivo inesperado",inact);process.exit(1);}
 ' "${tmp}/body" "${LEAD_EMAIL}" "${SUCCESSOR_EMAIL}" "${MEMBER_EMAIL}" "${INACTIVE_EMAIL}" || fail "roster inesperado: ${BODY}"
 
+# admin: roster 200 ordenado por lower(email), incluye inactivos y roles
+call GET "/api/admin/teams/${TEAM_ID}/members" "${tmp}/admin.jar" "" 200 "admin lista miembros"
+node -e '
+const fs=require("fs");
+const roster=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+const expectEmails=[process.argv[2],process.argv[3],process.argv[4],process.argv[5]].sort((a,b)=>a.localeCompare(b));
+if(!Array.isArray(roster)||roster.length!==4){console.error("roster admin inesperado",roster);process.exit(1);}
+const emails=roster.map(m=>m.email);
+if(JSON.stringify(emails)!==JSON.stringify(expectEmails)){console.error("orden/emails admin inesperados",emails,expectEmails);process.exit(1);}
+for(const m of roster){
+  if(!m.userId||!m.email||!m.role||!("leadKind" in m)||typeof m.isActive!=="boolean"){console.error("campos admin incompletos",m);process.exit(1);}
+}
+const byEmail=Object.fromEntries(roster.map(m=>[m.email,m]));
+const lead=byEmail[process.argv[2]], succ=byEmail[process.argv[3]], mem=byEmail[process.argv[4]], inact=byEmail[process.argv[5]];
+if(!lead||lead.role!=="lead"||lead.leadKind!=="principal"||lead.isActive!==true){console.error("lead admin inesperado",lead);process.exit(1);}
+if(!succ||succ.role!=="lead"||succ.leadKind!=="sucesor"||succ.isActive!==true){console.error("sucesor admin inesperado",succ);process.exit(1);}
+if(!mem||mem.role!=="member"||mem.leadKind!==null||mem.isActive!==true){console.error("member admin inesperado",mem);process.exit(1);}
+if(!inact||inact.role!=="member"||inact.leadKind!==null||inact.isActive!==false){console.error("inactivo admin inesperado",inact);process.exit(1);}
+' "${tmp}/body" "${LEAD_EMAIL}" "${SUCCESSOR_EMAIL}" "${MEMBER_EMAIL}" "${INACTIVE_EMAIL}" || fail "roster admin inesperado: ${BODY}"
+
+# admin roster: lead/member 403, sin sesión 401, equipo inexistente 404
+call GET "/api/admin/teams/${TEAM_ID}/members" "${tmp}/lead.jar" "" 403 "lead admin roster"
+if ! grep -q '"code":"FORBIDDEN"' "${tmp}/body"; then fail "lead admin roster code: ${BODY}"; fi
+call GET "/api/admin/teams/${TEAM_ID}/members" "${tmp}/member.jar" "" 403 "member admin roster"
+if ! grep -q '"code":"FORBIDDEN"' "${tmp}/body"; then fail "member admin roster code: ${BODY}"; fi
+call GET "/api/admin/teams/${TEAM_ID}/members" "" "" 401 "sin sesión admin roster"
+if ! grep -q '"code":"AUTH_REQUIRED"' "${tmp}/body"; then fail "sin sesión admin roster code: ${BODY}"; fi
+call GET "/api/admin/teams/00000000-0000-4000-8000-ffffffffffff/members" "${tmp}/admin.jar" "" 404 "admin roster equipo inexistente"
+if ! grep -q '"code":"NOT_FOUND"' "${tmp}/body"; then fail "admin roster equipo inexistente code: ${BODY}"; fi
+
 # member 403; admin/no-miembro/lead ajeno 404; sin sesión 401
 call GET "/api/teams/${TEAM_ID}/members" "${tmp}/member.jar" "" 403 "member lista miembros"
 if ! grep -q '"code":"FORBIDDEN"' "${tmp}/body"; then fail "member roster code: ${BODY}"; fi

@@ -18,6 +18,12 @@ internal static class MemberEndpoints
         app.MapGet("/api/teams/{teamId}/members", ListMembersAsync);
     }
 
+    /// <summary>Roster para la consola admin (admin-only, mismo TeamMember[]; AD-28).</summary>
+    public static void MapAdmin(RouteGroupBuilder admin)
+    {
+        admin.MapGet("/teams/{teamId}/members", ListAdminMembersAsync);
+    }
+
     private static async Task<IResult> ListMembersAsync(
         string teamId,
         HttpContext httpContext,
@@ -31,6 +37,40 @@ internal static class MemberEndpoints
             return authError;
         }
 
+        var members = await ReadMembersAsync(connection, lead!.TeamId, cancellationToken);
+        return Results.Json(members);
+    }
+
+    private static async Task<IResult> ListAdminMembersAsync(
+        string teamId,
+        NpgsqlDataSource dataSource,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(teamId, out var teamGuid))
+        {
+            return ApiProblems.NotFound("Equipo no encontrado.");
+        }
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using (var exists = new NpgsqlCommand(
+            "SELECT 1 FROM teams WHERE id = @teamId", connection))
+        {
+            exists.Parameters.AddWithValue("teamId", teamGuid);
+            if (await exists.ExecuteScalarAsync(cancellationToken) is null)
+            {
+                return ApiProblems.NotFound("Equipo no encontrado.");
+            }
+        }
+
+        var members = await ReadMembersAsync(connection, teamGuid, cancellationToken);
+        return Results.Json(members);
+    }
+
+    private static async Task<List<TeamMemberResponse>> ReadMembersAsync(
+        NpgsqlConnection connection,
+        Guid teamId,
+        CancellationToken cancellationToken)
+    {
         var members = new List<TeamMemberResponse>();
         await using var select = new NpgsqlCommand(
             """
@@ -40,7 +80,7 @@ internal static class MemberEndpoints
             WHERE m.team_id = @teamId
             ORDER BY lower(u.email), u.id
             """, connection);
-        select.Parameters.AddWithValue("teamId", lead!.TeamId);
+        select.Parameters.AddWithValue("teamId", teamId);
 
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -53,6 +93,6 @@ internal static class MemberEndpoints
                 reader.GetBoolean(4)));
         }
 
-        return Results.Json(members);
+        return members;
     }
 }

@@ -149,6 +149,7 @@ AdminTeamEndpoints.Map(admin);
 AdminUserEndpoints.Map(admin);
 CategoryAdminEndpoints.Map(admin);
 EmulationEndpoints.Map(admin);
+MemberEndpoints.MapAdmin(admin);
 
 InvitationEndpoints.Map(app);
 SprintEndpoints.Map(app);
