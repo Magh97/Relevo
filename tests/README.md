@@ -8,6 +8,8 @@ Como la API no tiene DELETE de equipos/sprints/tarjetas, las corridas dejan equi
 ## Requisitos
 
 - **Node.js ≥ 22** (probado con v22.23.3). Sin dependencias npm: usa `fetch` y `WebSocket` nativos.
+- Stack de desarrollo levantado con el override (agrega admin semilla, `Equipo Demo` y `AUTOCLOSE_INTERVAL_SECONDS`; no usar en una instalación comunitaria):
+  `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`.
 - Stack levantado y sano: `curl http://localhost:8080/api/health` → `{"status":"ok"}`.
 - Para el E2E: **Google Chrome** instalado (por defecto `C:\Program Files\Google\Chrome\Application\chrome.exe`;
   se puede sobreescribir con `CHROME_PATH`). Se lanza headless y se cierra al terminar.

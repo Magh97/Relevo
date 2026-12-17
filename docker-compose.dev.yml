@@ -1,0 +1,14 @@
+# Override SÓLO para desarrollo, pruebas, smokes y E2E.
+# Agrega admin semilla, datos demo y el intervalo de autocierre de test.
+# No usar en una instalación comunitaria real:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+services:
+  db:
+    volumes:
+      - ./db/seed/dev_seed.sql:/docker-entrypoint-initdb.d/20-seed.sql:ro
+
+  api:
+    environment:
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin-dev-password
+      AUTOCLOSE_INTERVAL_SECONDS: "30"

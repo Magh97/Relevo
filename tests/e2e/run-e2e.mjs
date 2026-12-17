@@ -171,11 +171,13 @@ async function main() {
   const sitioRes = await fetch(`${BASE}/sitio/`);
   const sitioHtml = await sitioRes.text();
   check(
-    'sitio comunitario /sitio/ → HTTP 200 con título, tagline y URL de descarga',
+    'sitio comunitario /sitio/ → HTTP 200 con título, tagline, URL de descarga v1.1.0 y configuración inicial guiada',
     sitioRes.status === 200
       && sitioHtml.includes('Relevo — Tablero de equipo')
       && sitioHtml.includes('El trabajo cambia de manos; el registro queda.')
-      && sitioHtml.includes('https://github.com/Magh97/Relevo/archive/refs/tags/v1.0.0.zip'),
+      && sitioHtml.includes('https://github.com/Magh97/Relevo/archive/refs/tags/v1.1.0.zip')
+      && sitioHtml.includes('configuración inicial guiada')
+      && !sitioHtml.includes('v1.0.0'),
     `HTTP ${sitioRes.status}`,
   );
 

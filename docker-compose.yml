@@ -14,7 +14,6 @@ services:
       - ./db/migrations/0002_lead_designation.sql:/docker-entrypoint-initdb.d/15-lead-designation.sql:ro
       - ./db/migrations/0003_card_text_limits.sql:/docker-entrypoint-initdb.d/16-card-text-limits.sql:ro
       - ./db/migrations/0004_instance_settings.sql:/docker-entrypoint-initdb.d/17-instance-settings.sql:ro
-      - ./db/seed/dev_seed.sql:/docker-entrypoint-initdb.d/20-seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tablero -d tablero"]
       interval: 5s
@@ -30,11 +29,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      ADMIN_EMAIL: admin@example.com
-      ADMIN_PASSWORD: admin-dev-password
       ConnectionStrings__Default: Host=db;Port=5432;Database=tablero;Username=tablero;Password=tablero_dev_password
-      COOKIE_SECURE: "false"
-      AUTOCLOSE_INTERVAL_SECONDS: "30"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
     depends_on:
       db:
         condition: service_healthy
