@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup inicial — Relevo · Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<main id="contenido" class="doc-shell">
+  <header class="doc-head">
+    <p class="label">Maqueta estática · setup-v1 · 2026-12-17 · configuración inicial (/setup)</p>
+    <h1>Setup inicial — Relevo · Tablero de equipo</h1>
+    <p>Índice de la maqueta de la pantalla de configuración inicial guiada (ADR-14, D-39). HTML y CSS estáticos, sin scripts, sin red y sin envío real: abrir con doble clic en <span class="mono">index.html</span>. Misma paleta, tipografía y componentes que <a href="../v1.3/index.html">v1.3</a>.</p>
+  </header>
+
+  <section class="doc-section" aria-labelledby="s-pantallas">
+    <h2 id="s-pantallas">Pantallas</h2>
+    <div class="cards">
+      <article class="panel panel--primary">
+        <div class="panel__head">
+          <h3 class="panel__title">Flujo principal</h3>
+          <span class="label">setup.html</span>
+        </div>
+        <div class="panel__body">
+          <p class="muted">Pantalla única con los pasos 01 a 05: bienvenida y comprobaciones, clave de instalación, cuenta de administrador, dirección de la instancia, y resumen y confirmar. Incluye el estado de éxito «Instalación completada».</p>
+          <p><a href="setup.html">Abrir setup.html</a></p>
+        </div>
+      </article>
+
+      <article class="panel panel--primary">
+        <div class="panel__head">
+          <h3 class="panel__title">Estados y errores</h3>
+          <span class="label">states.html</span>
+        </div>
+        <div class="panel__body">
+          <p class="muted">Carga inicial; 403 SETUP_TOKEN_INVALID; 422 de validación por campo; 429 RATE_LIMITED; 409 SETUP_ALREADY_COMPLETED; API caída con «Reintentar»; y estados de botones (normal, foco, envío y deshabilitado).</p>
+          <p><a href="states.html">Abrir states.html</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="doc-section" aria-labelledby="s-docs">
+    <h2 id="s-docs">Documentación y referencias</h2>
+    <div class="cards">
+      <article class="panel">
+        <div class="panel__head">
+          <h3 class="panel__title">Documentos</h3>
+          <span class="label">setup-v1</span>
+        </div>
+        <div class="panel__body">
+          <p><a href="README.md">README.md</a> — qué contiene la maqueta y cómo abrirla.</p>
+          <p><a href="NOTAS.md">NOTAS.md</a> — decisiones de diseño y UX, microcopy, cumplimiento y dudas para el operador.</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__head">
+          <h3 class="panel__title">Referencias locales</h3>
+          <span class="label">v1.3</span>
+        </div>
+        <div class="panel__body">
+          <p><a href="../v1.3/login.html">Login de v1.3</a> — destino de «Ir a iniciar sesión» en la maqueta (en la app es <span class="mono">/login</span>).</p>
+          <p><a href="../v1.3/index.html">Índice de v1.3</a> — maqueta de la app con la marca Relevo.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+</body>
+</html>

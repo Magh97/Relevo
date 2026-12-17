@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados de la configuración inicial — Relevo · Tablero de equipo</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<main id="contenido" class="doc-shell">
+  <header class="doc-head">
+    <p class="label">Maqueta setup-v1 · Estados y errores · /setup</p>
+    <h1>Estados de la configuración inicial</h1>
+    <p>Ejemplos estáticos de los estados de error y de borde de la pantalla de configuración inicial. Cada bloque muestra el microcopy formal, el código de error visible como referencia y las señales que no dependen del color. En la app, cada estado sustituye o acompaña al formulario según corresponda.</p>
+    <p class="link-row">
+      <a href="setup.html">Ver el flujo principal</a>
+      <a href="index.html">Índice de la maqueta</a>
+    </p>
+  </header>
+
+  <div class="states-stack">
+
+    <!-- 01 · Carga inicial -->
+    <section class="panel" aria-labelledby="h-carga">
+      <div class="panel__head">
+        <div>
+          <p class="label">01 / Carga</p>
+          <h2 class="panel__title" id="h-carga">Consulta del estado de la instalación</h2>
+        </div>
+        <span class="tag tag--muted">GET /api/setup/status</span>
+      </div>
+      <div class="panel__body">
+        <p role="status">Consultando el estado de la instalación…</p>
+        <div class="skeleton" aria-hidden="true">
+          <div class="sk-line"></div>
+          <div class="sk-line"></div>
+          <div class="sk-line sk-line--short"></div>
+        </div>
+        <p class="small muted">Mientras se consulta el estado no se muestra ningún campo. Sin animación ni indicador giratorio.</p>
+      </div>
+      <div class="panel__foot">La SPA resuelve el estado antes de mostrar el formulario o redirigir a <span class="mono">/setup</span> (ADR-14 §4).</div>
+    </section>
+
+    <!-- 02 · 403 SETUP_TOKEN_INVALID -->
+    <section class="panel panel--primary" aria-labelledby="h-403">
+      <div class="panel__head">
+        <div>
+          <p class="label">02 / 403</p>
+          <h2 class="panel__title" id="h-403">Clave de instalación inválida</h2>
+        </div>
+        <span class="tag tag--info">SETUP_TOKEN_INVALID</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="alert alert--error" role="alert" tabindex="-1">
+          <span class="alert__icon" aria-hidden="true">
+            <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+          </span>
+          <div class="alert__body">
+            <p class="alert__title">La clave de instalación no es válida o ya venció.</p>
+            <p class="alert__text">Revise los registros del servicio e intente nuevamente.</p>
+            <p class="alert__detail">Detalle: 403 SETUP_TOKEN_INVALID · application/problem+json</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="e403-token">Clave de instalación</label>
+          <input class="input input--mono" id="e403-token" name="setupToken403" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="••••••••" aria-invalid="true" aria-describedby="e403-token-hint e403-token-error">
+          <p class="field__hint" id="e403-token-hint">Ejecute <code class="code">docker compose logs api</code> y copie la línea «Clave de instalación».</p>
+          <p class="field__error" id="e403-token-error">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+            <span>La clave de instalación no es válida o ya venció.</span>
+          </p>
+        </div>
+
+        <div class="form-actions">
+          <a class="btn" href="setup.html#paso-02">Ir al paso 02 · Clave de instalación</a>
+        </div>
+        <p class="small muted">En la app, el formulario conserva los datos escritos y el campo de la clave queda marcado para corregirlo. Si el servicio se reinició antes de completar, la clave anterior ya no vale: copie la nueva línea «Clave de instalación» de los registros.</p>
+      </div>
+      <div class="panel__foot">El borde rojo del campo se acompaña de icono y texto; el naranja de seguridad no se usa.</div>
+    </section>
+
+    <!-- 03 · 422 validación por campo -->
+    <section class="panel" aria-labelledby="h-422">
+      <div class="panel__head">
+        <div>
+          <p class="label">03 / 422</p>
+          <h2 class="panel__title" id="h-422">Errores de validación por campo</h2>
+        </div>
+        <span class="tag tag--muted">validation_error</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="alert alert--error" role="alert" tabindex="-1">
+          <span class="alert__icon" aria-hidden="true">
+            <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+          </span>
+          <div class="alert__body">
+            <p class="alert__title">Revise los campos marcados e intente nuevamente.</p>
+            <p class="alert__text">No se creó la cuenta de administrador ni se modificó la configuración.</p>
+            <p class="alert__detail">Detalle: 422 validation_error · application/problem+json</p>
+          </div>
+        </div>
+
+        <div class="fields-2">
+          <div class="field">
+            <label for="e422-email">Correo electrónico</label>
+            <input class="input" id="e422-email" name="email422" type="email" autocomplete="email" inputmode="email" spellcheck="false" value="admin@ejemplo" aria-invalid="true" aria-describedby="e422-email-hint e422-email-error">
+            <p class="field__hint" id="e422-email-hint">Escriba un correo completo, por ejemplo nombre@ejemplo.test.</p>
+            <p class="field__error" id="e422-email-error">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+              <span>El formato del correo electrónico no es válido.</span>
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="e422-pass">Contraseña</label>
+            <input class="input" id="e422-pass" name="password422" type="password" autocomplete="new-password" value="corta" aria-invalid="true" aria-describedby="e422-pass-hint e422-pass-error">
+            <p class="field__hint" id="e422-pass-hint">Al menos 12 caracteres.</p>
+            <p class="field__error" id="e422-pass-error">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+              <span>La contraseña debe tener al menos 12 caracteres.</span>
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="e422-confirm">Confirmar contraseña</label>
+            <input class="input" id="e422-confirm" name="passwordConfirm422" type="password" autocomplete="new-password" value="otra-cosa" aria-invalid="true" aria-describedby="e422-confirm-error">
+            <p class="field__error" id="e422-confirm-error">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+              <span>Las contraseñas no coinciden. Escriba la misma contraseña en ambos campos.</span>
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="e422-url">Dirección de la instancia</label>
+            <input class="input input--mono" id="e422-url" name="baseUrl422" type="url" autocomplete="url" spellcheck="false" value="relevo.ejemplo.test/setup" aria-invalid="true" aria-describedby="e422-url-hint e422-url-error">
+            <p class="field__hint" id="e422-url-hint">Debe ser una URL absoluta con http o https, sin ruta, parámetros ni barra final.</p>
+            <p class="field__error" id="e422-url-error">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+              <span>La dirección no es válida. Escriba sólo el origen, por ejemplo un dominio con https y sin barra final.</span>
+            </p>
+          </div>
+        </div>
+
+        <p class="small muted">Cada error se asocia al campo con <span class="mono">aria-describedby</span> y el campo lleva <span class="mono">aria-invalid="true"</span>. En la app, el resumen aparece al confirmar y los errores se muestran junto a cada campo.</p>
+      </div>
+      <div class="panel__foot">Las reglas del servidor son las mismas de la cuenta de administrador y de la dirección de la instancia (ADR-14 §2): correo válido normalizado, contraseña de 12 caracteres o más y URL absoluta http o https sin ruta, parámetros ni barra final.</div>
+    </section>
+
+    <!-- 04 · 429 RATE_LIMITED -->
+    <section class="panel" aria-labelledby="h-429">
+      <div class="panel__head">
+        <div>
+          <p class="label">04 / 429</p>
+          <h2 class="panel__title" id="h-429">Demasiados intentos</h2>
+        </div>
+        <span class="tag tag--muted">RATE_LIMITED</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="alert alert--error" role="alert" tabindex="-1">
+          <span class="alert__icon" aria-hidden="true">
+            <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+          </span>
+          <div class="alert__body">
+            <p class="alert__title">Demasiados intentos.</p>
+            <p class="alert__text">Espere un minuto antes de volver a intentar.</p>
+            <p class="alert__detail">Detalle: 429 RATE_LIMITED · application/problem+json</p>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="button" disabled>Completar instalación</button>
+          <span class="small muted">El botón permanece deshabilitado mientras dure la espera.</span>
+        </div>
+      </div>
+      <div class="panel__foot">El límite de intentos se aplica antes de verificar la clave. El mensaje no usa flechas ni iconos decorativos.</div>
+    </section>
+
+    <!-- 05 · 409 SETUP_ALREADY_COMPLETED -->
+    <section class="panel" aria-labelledby="h-409">
+      <div class="panel__head">
+        <div>
+          <p class="label">05 / 409</p>
+          <h2 class="panel__title" id="h-409">La instalación ya está completa</h2>
+        </div>
+        <span class="tag tag--muted">SETUP_ALREADY_COMPLETED</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="state-frame">
+          <p class="brand-line">
+            <img src="assets/favicon.svg" width="20" height="20" alt="" aria-hidden="true">
+            <span>Relevo · Tablero de equipo</span>
+          </p>
+          <h3>La instalación ya está completa</h3>
+          <p>Esta instancia de Relevo ya fue configurada. La configuración inicial se realiza una sola vez y no puede repetirse desde esta página.</p>
+          <p class="form-actions">
+            <a class="btn btn--primary" href="../v1.3/login.html">Ir a iniciar sesión</a>
+          </p>
+          <p class="alert__detail">Detalle: 409 SETUP_ALREADY_COMPLETED · application/problem+json</p>
+        </div>
+        <p class="small muted">En la app, esta vista reemplaza por completo al formulario: no se muestran campos ni la clave. El destino del botón es <span class="mono">/login</span>; en la maqueta abre el login de v1.3.</p>
+      </div>
+      <div class="panel__foot">El cierre es único y no se reabre por la interfaz ni por la API (ADR-14 §2 y §4).</div>
+    </section>
+
+    <!-- 06 · API caída / estado desconocido -->
+    <section class="panel" aria-labelledby="h-api">
+      <div class="panel__head">
+        <div>
+          <p class="label">06 / Sin conexión</p>
+          <h2 class="panel__title" id="h-api">Estado de la instalación desconocido</h2>
+        </div>
+        <span class="tag tag--muted">GET /api/setup/status</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="alert alert--error" role="alert" tabindex="-1">
+          <span class="alert__icon" aria-hidden="true">
+            <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+          </span>
+          <div class="alert__body">
+            <p class="alert__title">No se pudo consultar el estado de la instalación.</p>
+            <p class="alert__text">Verifique que el servicio esté disponible e intente nuevamente.</p>
+            <p>
+              <button class="btn" type="button">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>
+                Reintentar
+              </button>
+            </p>
+            <p class="alert__detail">Detalle: sin respuesta de GET /api/setup/status</p>
+          </div>
+        </div>
+        <p class="small muted">No se muestra el formulario hasta conocer el estado de la instalación.</p>
+      </div>
+      <div class="panel__foot">En la app, este estado con «Reintentar» reemplaza a la pantalla; nunca se ofrece un formulario que falle en silencio (ADR-14 §4).</div>
+    </section>
+
+    <!-- 07 · Envío y estados de botones -->
+    <section class="panel" aria-labelledby="h-botones">
+      <div class="panel__head">
+        <div>
+          <p class="label">07 / Envío y botones</p>
+          <h2 class="panel__title" id="h-botones">Estados de botones</h2>
+        </div>
+        <span class="tag tag--muted">Sin JavaScript</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="button-row">
+          <div class="button-sample">
+            <button class="btn btn--primary" type="button">Completar instalación</button>
+            <p class="small muted">Normal, hover, active y foco visible</p>
+          </div>
+          <div class="button-sample">
+            <button class="btn" type="button">Volver</button>
+            <p class="small muted">Secundario</p>
+          </div>
+          <div class="button-sample">
+            <button class="btn btn--primary" type="button" disabled aria-busy="true">Completando instalación…</button>
+            <p class="small muted">En curso: deshabilitado, texto y aria-busy</p>
+          </div>
+          <div class="button-sample">
+            <button class="btn" type="button" disabled>Continuar</button>
+            <p class="small muted">Deshabilitado</p>
+          </div>
+        </div>
+        <p class="small muted">Foco visible: contorno petróleo de 2 px con separación de 2 px. Hover, foco y active se comprueban con el puntero y con el teclado sobre estos botones. El estado en curso no usa indicador giratorio ni animación decorativa.</p>
+      </div>
+      <div class="panel__foot">En la app, al confirmar se envía la configuración al servicio; el botón pasa a «Completando instalación…» y se deshabilita hasta recibir la respuesta.</div>
+    </section>
+
+  </div>
+</main>
+</body>
+</html>
