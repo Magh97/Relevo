@@ -1,0 +1,78 @@
+# SOLO prueba/QA local — instancia aislada en el puerto 9091, proyecto `relevo-test`,
+# sin semilla demo ni admin semilla; el primer acceso se completa en `/setup`;
+# no usar en producción; no reemplaza `docker-compose.yml` (8080) ni `docker-compose.dev.yml`.
+#
+# Uso:
+#   docker compose -f docker-compose.test.yml up -d --build
+#   docker compose -f docker-compose.test.yml logs api   # Clave de instalación
+#   docker compose -f docker-compose.test.yml down       # parar (conserva datos)
+#   docker compose -f docker-compose.test.yml down -v    # borrar también el volumen de prueba
+
+name: relevo-test
+
+services:
+  db:
+    image: postgres:18.7@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tablero
+      POSTGRES_USER: tablero
+      POSTGRES_PASSWORD: tablero_dev_password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/migrations/0001_schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./db/migrations/0002_lead_designation.sql:/docker-entrypoint-initdb.d/15-lead-designation.sql:ro
+      - ./db/migrations/0003_card_text_limits.sql:/docker-entrypoint-initdb.d/16-card-text-limits.sql:ro
+      - ./db/migrations/0004_instance_settings.sql:/docker-entrypoint-initdb.d/17-instance-settings.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tablero -d tablero"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - backend
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=tablero;Username=tablero;Password=tablero_dev_password
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - backend
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "9091:80"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api
+      - web
+    networks:
+      - edge
+      - backend
+
+networks:
+  edge:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:

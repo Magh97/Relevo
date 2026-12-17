@@ -92,6 +92,32 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 
 > `docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v` **borra todos los datos de desarrollo**. En el siguiente `... up -d --build` con el mismo override se recrean desde cero el admin semilla (por variables de entorno) y el seed de `Equipo Demo` (usuarios demo con contraseña placeholder, ver §3).
 
+### Stack de prueba aislado en el puerto 9091 (`docker-compose.test.yml`)
+
+`docker-compose.test.yml` es una copia explícita del **compose base comunitario** para una instancia de prueba/QA **aislada** (proyecto `relevo-test`, redes y volumen propios, único puerto publicado `9091:80` en `proxy`): no incluye `ADMIN_EMAIL`/`ADMIN_PASSWORD` ni `dev_seed.sql`, y **no toca** el stack principal de `:8080` (`tablero`) ni el override de desarrollo.
+
+```bash
+# Levantar la instancia de prueba aislada y construir imágenes
+docker compose -f docker-compose.test.yml up -d --build
+
+# Ver estado: 4 servicios arriba (db healthy), sólo proxy publica 9091
+docker compose -f docker-compose.test.yml ps
+
+# Clave de instalación (se imprime una sola vez al arrancar la API pendiente)
+docker compose -f docker-compose.test.yml logs api
+
+# Abrir http://localhost:9091 -> redirige a /setup (primer acceso, sin datos demo)
+
+# Parar conservando datos de la instancia de prueba
+docker compose -f docker-compose.test.yml down
+
+# Reset total de la instancia de prueba: borra contenedores, redes y el volumen relevo-test_pgdata
+docker compose -f docker-compose.test.yml down -v
+```
+
+- Sólo para prueba/QA local: **no usar en producción** ni como reemplazo de `docker-compose.yml` (instalación comunitaria en `8080`).
+- Puede convivir con el stack principal: `tablero` sigue en `http://localhost:8080` y el de prueba en `http://localhost:9091`, cada uno con su proyecto, redes y volumen.
+
 ---
 
 ## 3. Primer acceso y usuarios demo (sólo desarrollo)
@@ -357,6 +383,7 @@ Referencia completa: [`docs/security/P-18-revision.md`](docs/security/P-18-revis
 ├── LICENSE              # licencia MIT (Copyright (c) 2026 Magh97)
 ├── docker-compose.yml   # compose base comunitario: 4 servicios db/api/web/proxy (sólo proxy publica 8080:80), sin admin semilla ni seed demo
 ├── docker-compose.dev.yml # override sólo dev/pruebas: admin semilla, dev_seed.sql y AUTOCLOSE_INTERVAL_SECONDS
+├── docker-compose.test.yml # copia explícita del compose base para una instancia de prueba/QA aislada en el puerto 9091 (proyecto relevo-test)
 ├── global.json          # SDK .NET fijado (10.0.405)
 └── README.md            # este documento
 ```
