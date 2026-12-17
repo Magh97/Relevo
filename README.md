@@ -4,6 +4,33 @@
 
 **Relevo** es un tablero de tareas por estado con **4 columnas fijas** (To-do / In Progress / Blocked / Completed), multi-equipo y con roles **member / lead / admin**. Cada equipo tiene su propio tablero, sprint activo, zona horaria y categorías; un usuario puede pertenecer a varios equipos con rol distinto en cada uno. Esta es la **v1** (sin tiempo real, sin correo saliente y sin métricas). **Marca:** «Relevo» (descriptor «Tablero de equipo»); los identificadores técnicos internos (`tablero` como base/servicio, cookie `tablero_session`, proyecto `Tablero.Api`) conservan su nombre para no romper datos ni configuración.
 
+**Comunidad:** presentación y descarga en la landing **<https://magh97.github.io/Relevo/>** · código fuente en **<https://github.com/Magh97/Relevo>** · licencia **MIT** ([`LICENSE`](LICENSE)). El sitio estático de `web/public/sitio/` se sirve en `/sitio/` en cada instalación y se publica **sólo** como página estática en GitHub Pages con [`.github/workflows/pages.yml`](.github/workflows/pages.yml); la app, la API y la base de datos no se publican: cada equipo instala su propia instancia.
+
+---
+
+## Instalación para la comunidad
+
+Relevo se distribuye como **código fuente** de la etiqueta `v1.0.0` ([archivo `.zip`](https://github.com/Magh97/Relevo/archive/refs/tags/v1.0.0.zip)): no hay binario ni imagen publicada en un registry; la imagen se construye en su propio servidor. Los tres destinos usan el **mismo `docker-compose.yml`** (servicios `db`, `api`, `web` y `proxy`; único puerto publicado `8080` en `proxy`).
+
+**Requisitos:** Docker Desktop / Docker Compose en el host. No hace falta .NET ni Node locales para levantar la aplicación (sólo si se corren las pruebas o el build de `web/`, ver §1).
+
+### Destinos
+
+| Destino | Cómo se ejecuta | Notas |
+| :--- | :--- | :--- |
+| **On-premise / LAN** | `docker compose up -d --build` desde la raíz del proyecto | Un solo puerto publicado (`8080`); funciona sin servicios externos; los datos quedan en el volumen `pgdata`. |
+| **VPS** | La misma pila detrás de un proxy TLS del host | Configurá `COOKIE_SECURE=true`, `PUBLIC_BASE_URL` con el dominio real y `ALLOWED_ORIGIN` si aplica. La exposición a Internet (TLS, cortafuegos y respaldos del host) es responsabilidad del operador y queda fuera del compose. |
+| **Docker local (prueba)** | Igual que on-premise en una máquina personal | Para probar la aplicación antes de instalarla en el servidor del equipo. |
+
+### Puesta en marcha segura
+
+1. **Cambiá las credenciales semilla antes del primer arranque:** definí `ADMIN_EMAIL` y `ADMIN_PASSWORD` propios (mínimo 12 caracteres). Los valores incluidos en `docker-compose.yml` (`admin@example.com` / `admin-dev-password`) y el resto de secretos del compose son **sólo de desarrollo**; no deben reutilizarse en un servidor real ni en un VPS. Ver §3 y §5.
+2. **Respaldá el volumen `pgdata`:** contiene los datos de PostgreSQL. En una instalación con datos no ejecutes `docker compose down -v` (borra el volumen). Ver §2.
+3. **Alta inicial:** el admin crea el equipo, designa al Lead principal y, de forma opcional, al Lead en preparación (sucesor).
+4. **Invitaciones:** el lead comparte la invitación de un solo uso (válida 7 días); la persona invitada crea su cuenta o inicia sesión y se une al equipo. No hay alta pública ni correo saliente. Ver §4.
+
+Las variables principales y los detalles de TLS/`Origin` están en §5 y §10.
+
 ---
 
 ## 1. Requisitos
@@ -285,9 +312,11 @@ Referencia completa: [`docs/security/P-18-revision.md`](docs/security/P-18-revis
 
 ```text
 .
+├── .github/workflows/   # pages.yml: publica sólo web/public/sitio en GitHub Pages (sin build)
 ├── api/                 # API .NET 10 (endpoints, reglas, auth, auditoría, job de autocierre)
 ├── api.Tests/           # tests unitarios .NET (xUnit) de la API
 ├── web/                 # SPA React 19 + Vite (Dockerfile nginx)
+│   └── public/sitio/    # landing estática comunitaria (index.html, styles.css, assets/), servida en /sitio/ y en Pages
 ├── db/
 │   ├── migrations/      # 0001_schema.sql, 0002_lead_designation.sql, 0003_card_text_limits.sql
 │   ├── seed/            # dev_seed.sql (Equipo Demo y usuarios demo)
@@ -304,6 +333,7 @@ Referencia completa: [`docs/security/P-18-revision.md`](docs/security/P-18-revis
 │   ├── qa/              # aceptaciones P-15, P-16 y P-19
 │   └── security/        # informe de revisión P-18
 ├── index.md             # idea original, decisiones y checklist de aceptación §6
+├── LICENSE              # licencia MIT (Copyright (c) 2026 Magh97)
 ├── docker-compose.yml   # 4 servicios: db, api, web, proxy (sólo proxy publica 8080:80)
 ├── global.json          # SDK .NET fijado (10.0.405)
 └── README.md            # este documento

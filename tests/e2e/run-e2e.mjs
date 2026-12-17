@@ -167,6 +167,18 @@ async function main() {
   console.log(`chrome=${chromePath}`);
   console.log('');
 
+  // --- Sitio comunitario estático (/sitio/) ---
+  const sitioRes = await fetch(`${BASE}/sitio/`);
+  const sitioHtml = await sitioRes.text();
+  check(
+    'sitio comunitario /sitio/ → HTTP 200 con título, tagline y URL de descarga',
+    sitioRes.status === 200
+      && sitioHtml.includes('Relevo — Tablero de equipo')
+      && sitioHtml.includes('El trabajo cambia de manos; el registro queda.')
+      && sitioHtml.includes('https://github.com/Magh97/Relevo/archive/refs/tags/v1.0.0.zip'),
+    `HTTP ${sitioRes.status}`,
+  );
+
   // --- Setup por API: equipo + lead + member + sprint activo + tarjeta del member ---
   const admin = new ApiClient();
   await admin.login(ADMIN_EMAIL, ADMIN_PASSWORD);
