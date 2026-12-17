@@ -72,7 +72,7 @@ wait_for_sprint_state() { # sprint_id expected max_seconds
 
 SCRIPT_START="$(date +%s)"
 RUN_ID="$(date +%s)-$$"
-TODAY="$(TZ=America/Mexico_City date +%Y-%m-%d)"
+TODAY="$(node -e "const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); const g=t=>p.find(x=>x.type===t).value; console.log(g('year')+'-'+g('month')+'-'+g('day'));")"
 START1="$(shift_date "${TODAY}" -10)"
 FUTURE10="$(shift_date "${TODAY}" 10)"
 YESTERDAY="$(shift_date "${TODAY}" -1)"

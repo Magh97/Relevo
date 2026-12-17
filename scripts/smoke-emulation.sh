@@ -66,7 +66,7 @@ shift_date() { # base yyyy-mm-dd days
 }
 
 RUN_ID="$(date +%s)-$$"
-TODAY="$(TZ=America/Mexico_City date +%Y-%m-%d)"
+TODAY="$(node -e "const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); const g=t=>p.find(x=>x.type===t).value; console.log(g('year')+'-'+g('month')+'-'+g('day'));")"
 END10="$(shift_date "${TODAY}" 10)"
 TEAM_NAME="Equipo Emu ${RUN_ID}"
 OTHER_TEAM_NAME="Equipo Emu Otro ${RUN_ID}"
