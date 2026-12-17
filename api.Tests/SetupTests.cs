@@ -193,6 +193,188 @@ public class SetupStateTests
     }
 }
 
+public class SetupOriginValidationTests
+{
+    private const string SetupToken = "token-setup-origin-123";
+    private const string AdminEmail = "admin@example.com";
+    private const string AdminPassword = "PasswordSegura123!";
+    private const string SetupCompletePath = "/api/setup/complete";
+
+    private static async Task<(int Status, string Body, bool NextCalled)> InvokeMiddlewareAsync(
+        SetupState state,
+        string method,
+        string path,
+        string scheme,
+        string host,
+        string? origin)
+    {
+        var config = SetupTestHelpers.BuildConfig();
+        using var provider = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(state)
+            .BuildServiceProvider();
+        await using var dataSource = NpgsqlDataSource.Create(
+            "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1");
+        var service = new SetupService(
+            dataSource,
+            new Argon2idPasswordHasher(),
+            state,
+            NullLogger<SetupService>.Instance);
+
+        var nextCalled = false;
+        var middleware = new OriginValidationMiddleware(async context =>
+        {
+            nextCalled = true;
+            var result = await service.CompleteAsync(
+                context,
+                new SetupCompleteDto
+                {
+                    SetupToken = "token-incorrecto",
+                    Email = AdminEmail,
+                    Password = AdminPassword,
+                    BaseUrl = "http://localhost:9091",
+                },
+                CancellationToken.None);
+            await result.ExecuteAsync(context);
+        }, config);
+
+        var context = new DefaultHttpContext { RequestServices = provider };
+        context.Request.Method = method;
+        context.Request.Path = path;
+        context.Request.Scheme = scheme;
+        context.Request.Host = new HostString(host);
+        if (origin is not null)
+        {
+            context.Request.Headers.Origin = origin;
+        }
+
+        context.Response.Body = new MemoryStream();
+        await middleware.InvokeAsync(context);
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body, leaveOpen: true);
+        var body = await reader.ReadToEndAsync();
+        return (context.Response.StatusCode, body, nextCalled);
+    }
+
+    private static Task<(int Status, string Body, bool NextCalled)> InvokeSetupCompleteAsync(
+        SetupState state,
+        string scheme,
+        string host,
+        string? origin) =>
+        InvokeMiddlewareAsync(state, "POST", SetupCompletePath, scheme, host, origin);
+
+    [Fact]
+    public async Task PendingInstance_SameOriginOnNonDefaultPort_ReachesTokenValidation()
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+
+        var (status, body, nextCalled) = await InvokeSetupCompleteAsync(
+            state, "http", "localhost:9091", "http://localhost:9091");
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Contains("\"code\":\"SETUP_TOKEN_INVALID\"", body);
+        Assert.DoesNotContain("FORBIDDEN_ORIGIN", body);
+    }
+
+    [Fact]
+    public async Task PendingInstance_CrossOriginOnNonDefaultPort_IsRejected()
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+
+        var (status, body, nextCalled) = await InvokeSetupCompleteAsync(
+            state, "http", "localhost:9091", "http://evil.example");
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Contains("\"code\":\"FORBIDDEN_ORIGIN\"", body);
+    }
+
+    [Fact]
+    public async Task PendingInstance_AbsentOrigin_IsStillAllowed()
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+
+        var (status, body, nextCalled) = await InvokeSetupCompleteAsync(
+            state, "http", "localhost:9091", null);
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Contains("\"code\":\"SETUP_TOKEN_INVALID\"", body);
+    }
+
+    [Theory]
+    [InlineData("http", "localhost:9091", "http://localhost:9091")]
+    [InlineData("HTTP", "LOCALHOST:80", "http://localhost")]
+    [InlineData("https", "Example.COM:443", "https://example.com:443")]
+    [InlineData("https", "LAN-HOST:8443", "https://lan-host:8443")]
+    [InlineData("http", "[::1]:9091", "http://[::1]:9091")]
+    public async Task PendingInstance_NormalizesSchemeHostCaseAndDefaultPorts(
+        string scheme,
+        string host,
+        string origin)
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+
+        var (status, body, nextCalled) = await InvokeSetupCompleteAsync(state, scheme, host, origin);
+
+        Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Contains("\"code\":\"SETUP_TOKEN_INVALID\"", body);
+    }
+
+    [Fact]
+    public async Task PendingInstance_OtherEndpoints_KeepConfiguredOriginRule()
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+
+        var (status, body, nextCalled) = await InvokeMiddlewareAsync(
+            state, "POST", "/api/auth/login", "http", "localhost:9091", "http://localhost:9091");
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+        Assert.Contains("\"code\":\"FORBIDDEN_ORIGIN\"", body);
+    }
+
+    [Fact]
+    public async Task InitializedInstance_KeepsConfiguredBaseUrlOriginRule()
+    {
+        var state = SetupTestHelpers.CreateState(SetupToken);
+        state.ApplyLoadedState(true, "https://relevo.example.com");
+
+        var rejected = await InvokeSetupCompleteAsync(
+            state, "http", "localhost:9091", "http://localhost:9091");
+        Assert.False(rejected.NextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, rejected.Status);
+        Assert.Contains("\"code\":\"FORBIDDEN_ORIGIN\"", rejected.Body);
+
+        var allowed = await InvokeSetupCompleteAsync(
+            state, "https", "relevo.example.com", "https://relevo.example.com");
+        Assert.True(allowed.NextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, allowed.Status);
+        Assert.Contains("\"code\":\"SETUP_TOKEN_INVALID\"", allowed.Body);
+    }
+
+    [Theory]
+    [InlineData("http", "localhost:9091", "http://localhost:9091")]
+    [InlineData("HTTPS", "LocalHost:443", "https://localhost")]
+    [InlineData("http", "localhost:80", "http://localhost")]
+    [InlineData("http", "[::1]:9091", "http://[::1]:9091")]
+    [InlineData("http", "localhost:9091/path", null)]
+    [InlineData("http", "localhost:9091?x=1", null)]
+    [InlineData("http", "user@localhost", null)]
+    [InlineData("ftp", "localhost", null)]
+    [InlineData("", "localhost", null)]
+    [InlineData("http", "", null)]
+    public void ResolveRequestOrigin_NormalizesAndRejectsPathQueryOrInvalidScheme(
+        string scheme,
+        string host,
+        string? expected)
+    {
+        Assert.Equal(expected, OriginValidationMiddleware.ResolveRequestOrigin(scheme, host));
+    }
+}
+
 public class SetupRequiredMiddlewareTests
 {
     private static async Task<(bool NextCalled, int Status, string Body, string? ContentType)> InvokeAsync(
@@ -627,6 +809,99 @@ public class SetupIntegrationTests
         Assert.Contains("\"code\":\"SETUP_ALREADY_COMPLETED\"", second.Body);
         Assert.Equal(1, await database.CountAsync("SELECT count(*) FROM users"));
         Assert.Equal(2, await database.CountAsync("SELECT count(*) FROM audit_log"));
+    }
+
+    [Fact]
+    public async Task Complete_FromNonDefaultOrigin_AllowsOwnOriginRejectsEvilAndClosesAfterInit()
+    {
+        if (!HasTestDatabase)
+        {
+            return;
+        }
+
+        var (database, service, state) = await CreatePendingAsync();
+        await using var _ = database;
+        const string completedBaseUrl = "https://relevo.example.com";
+
+        async Task<(int Status, string Body, bool NextCalled)> InvokeAsync(
+            string scheme,
+            string host,
+            string origin,
+            string token,
+            string baseUrl)
+        {
+            using var provider = new ServiceCollection().AddLogging().AddSingleton(state).BuildServiceProvider();
+            var nextCalled = false;
+            var middleware = new OriginValidationMiddleware(async context =>
+            {
+                nextCalled = true;
+                var result = await service.CompleteAsync(
+                    context,
+                    new SetupCompleteDto
+                    {
+                        SetupToken = token,
+                        Email = AdminEmail,
+                        Password = AdminPassword,
+                        BaseUrl = baseUrl,
+                    },
+                    CancellationToken.None);
+                await result.ExecuteAsync(context);
+            }, SetupTestHelpers.BuildConfig());
+
+            var context = new DefaultHttpContext { RequestServices = provider };
+            context.Request.Method = "POST";
+            context.Request.Path = "/api/setup/complete";
+            context.Request.Scheme = scheme;
+            context.Request.Host = new HostString(host);
+            context.Request.Headers.Origin = origin;
+            context.Response.Body = new MemoryStream();
+            await middleware.InvokeAsync(context);
+            context.Response.Body.Position = 0;
+            using var reader = new StreamReader(context.Response.Body, leaveOpen: true);
+            return (context.Response.StatusCode, await reader.ReadToEndAsync(), nextCalled);
+        }
+
+        var wrongToken = await InvokeAsync(
+            "http", "localhost:9091", "http://localhost:9091", "token-incorrecto", completedBaseUrl);
+        Assert.True(wrongToken.NextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, wrongToken.Status);
+        Assert.Contains("\"code\":\"SETUP_TOKEN_INVALID\"", wrongToken.Body);
+        Assert.DoesNotContain("FORBIDDEN_ORIGIN", wrongToken.Body);
+
+        var evil = await InvokeAsync(
+            "http", "localhost:9091", "http://evil.example", SetupToken, completedBaseUrl);
+        Assert.False(evil.NextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, evil.Status);
+        Assert.Contains("\"code\":\"FORBIDDEN_ORIGIN\"", evil.Body);
+        Assert.Equal(0, await database.CountAsync("SELECT count(*) FROM users"));
+
+        var success = await InvokeAsync(
+            "http", "localhost:9091", "http://localhost:9091", SetupToken, completedBaseUrl);
+        Assert.True(success.NextCalled);
+        Assert.Equal(StatusCodes.Status201Created, success.Status);
+        Assert.Equal("{\"ok\":true}", success.Body);
+        Assert.True(state.Initialized);
+        Assert.Equal(1, await database.CountAsync(
+            "SELECT count(*) FROM users WHERE email = 'admin.setup@example.com' AND is_admin = true AND is_active = true"));
+        Assert.Equal(
+            "true",
+            await database.ScalarStringAsync(
+                "SELECT (setup_completed_at IS NOT NULL)::text FROM instance_settings WHERE id = 1"));
+        Assert.Equal(
+            completedBaseUrl,
+            await database.ScalarStringAsync("SELECT base_url FROM instance_settings WHERE id = 1"));
+
+        var initializedNonConfiguredOrigin = await InvokeAsync(
+            "http", "localhost:9091", "http://localhost:9091", SetupToken, completedBaseUrl);
+        Assert.False(initializedNonConfiguredOrigin.NextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, initializedNonConfiguredOrigin.Status);
+        Assert.Contains("\"code\":\"FORBIDDEN_ORIGIN\"", initializedNonConfiguredOrigin.Body);
+
+        var initializedConfiguredOrigin = await InvokeAsync(
+            "https", "relevo.example.com", "https://relevo.example.com", SetupToken, completedBaseUrl);
+        Assert.True(initializedConfiguredOrigin.NextCalled);
+        Assert.Equal(StatusCodes.Status409Conflict, initializedConfiguredOrigin.Status);
+        Assert.Contains("\"code\":\"SETUP_ALREADY_COMPLETED\"", initializedConfiguredOrigin.Body);
     }
 
     [Fact]
