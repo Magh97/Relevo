@@ -1,0 +1,37 @@
+/* P-16 - Consola admin y emulación. Tokens v1.1. */
+
+.admin-page .panel,
+.admin-main .panel { min-width: 0; }
+.admin-page .table-wrap,
+.admin-main .table-wrap { max-width: 100%; }
+
+.admin-stack { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+.audit-detail td {
+  background: var(--surface-2);
+  padding: var(--sp-3);
+}
+
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-2);
+  align-items: end;
+}
+.audit-filters .field { margin-top: 0; }
+.audit-filters .field--wide { grid-column: span 2; }
+.audit-filters__actions {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  align-items: center;
+  grid-column: 1 / -1;
+}
+
+.team-row__help { flex-basis: 100%; margin: 0; }
+
+.admin-note { margin-top: var(--sp-2); }
+
+@media (max-width: 767px) {
+  .audit-filters .field--wide { grid-column: span 1; }
+}

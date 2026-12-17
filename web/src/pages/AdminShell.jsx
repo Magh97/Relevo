@@ -10,8 +10,12 @@ import {
 import { Icon } from '../components/Icon.jsx';
 import { UserMenu } from '../components/UserMenu.jsx';
 import { EmulationBand } from '../components/EmulationBand.jsx';
-import { PlaceholderPage } from '../components/PlaceholderPage.jsx';
 import { LoadingScreen } from '../components/LoadingScreen.jsx';
+import AdminTeamsPage from './AdminTeamsPage.jsx';
+import AdminUsersPage from './AdminUsersPage.jsx';
+import AdminCategoriesPage from './AdminCategoriesPage.jsx';
+import AdminAuditPage from './AdminAuditPage.jsx';
+import AdminEmulationPage from './AdminEmulationPage.jsx';
 
 const ADMIN_ICONS = {
   equipos: 'building',
@@ -55,7 +59,7 @@ export default function AdminShell({ section }) {
         </div>
       </header>
 
-      <div className="admin-shell">
+      <div className={`admin-shell${me.emulation ? ' has-emulation' : ''}`}>
         <aside className="sidebar" aria-label="Navegación de administración">
           <p className="sidebar__title">Consola</p>
           {ADMIN_SECTIONS.map((item) => (
@@ -72,11 +76,11 @@ export default function AdminShell({ section }) {
         </aside>
 
         <main id="contenido" className="admin-main">
-          <PlaceholderPage
-            label="Consola de administración"
-            title={active.label}
-            note="Esta sección de administración se implementará en una próxima iteración."
-          />
+          {active.id === 'equipos' && <AdminTeamsPage />}
+          {active.id === 'cuentas' && <AdminUsersPage />}
+          {active.id === 'categorias' && <AdminCategoriesPage />}
+          {active.id === 'auditoria' && <AdminAuditPage />}
+          {active.id === 'emulacion' && <AdminEmulationPage />}
         </main>
       </div>
     </div>

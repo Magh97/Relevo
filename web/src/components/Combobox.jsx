@@ -19,6 +19,7 @@ export function Combobox({
   required = false,
   className = '',
   inputClassName = '',
+  allowCustomValue = false,
 }) {
   const generatedId = useId();
   const baseId = id || `combo-${generatedId}`;
@@ -48,11 +49,12 @@ export function Combobox({
 
   const openList = () => {
     if (disabled) return;
-    const all = filterOptions(options, '');
+    const initialQuery = allowCustomValue ? (value ?? '') : '';
+    const all = filterOptions(options, initialQuery);
     const selectedIndex = all.findIndex((option) => option.value === value);
-    setQuery('');
+    setQuery(initialQuery);
     setOpen(true);
-    setActiveIndex(selectedIndex >= 0 ? selectedIndex : all.length ? 0 : -1);
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : allowCustomValue ? -1 : all.length ? 0 : -1);
   };
 
   const closeList = () => {
@@ -72,6 +74,7 @@ export function Combobox({
     const nextQuery = event.target.value;
     setQuery(nextQuery);
     if (!open) setOpen(true);
+    if (allowCustomValue) onChange?.(nextQuery, null);
     const nextFiltered = filterOptions(options, nextQuery);
     setActiveIndex(nextFiltered.length ? 0 : -1);
   };
@@ -118,7 +121,7 @@ export function Combobox({
   };
 
   const activeOption = open && activeIndex >= 0 ? filtered[activeIndex] : null;
-  const displayValue = open ? query : (selected?.label ?? '');
+  const displayValue = open ? query : (selected?.label ?? (allowCustomValue ? (value ?? '') : ''));
   const activeDescendant = activeOption ? `${baseId}-opt-${activeIndex}` : undefined;
 
   return (

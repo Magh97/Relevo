@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../session/SessionContext.jsx';
+import { useRouter } from '../router/Router.jsx';
 import { describeError } from '../lib/api.js';
+import { isBoardReadOnly } from '../lib/admin.js';
 import {
   COLUMNS,
   activeMembers,
@@ -334,6 +336,7 @@ function ReassignDialog({ card, members, onClose, onSubmit, handleError }) {
 function CardDetailDialog({
   card,
   role,
+  readOnly = false,
   onClose,
   onEdit,
   onMove,
@@ -394,18 +397,22 @@ function CardDetailDialog({
         </dl>
       </div>
       <div className="dialog__foot dialog__foot--wrap">
-        <button type="button" className="btn" onClick={onEdit} disabled={busy}>Editar</button>
-        <button type="button" className="btn" onClick={onMove} disabled={busy}>Mover a…</button>
-        {actions.canUnblock && (
-          <button type="button" className="btn" onClick={handleUnblockClick} disabled={busy || !card.previousColumn} aria-busy={busy || undefined}>
-            {busy ? 'Desbloqueando…' : `Desbloquear → ${columnLabel(card.previousColumn)}`}
-          </button>
-        )}
-        {actions.canBlock && (
-          <button type="button" className="btn" onClick={onBlock} disabled={busy}>Bloquear tarjeta</button>
-        )}
-        {role === 'lead' && (
-          <button type="button" className="btn" onClick={onReassign} disabled={busy}>Reasignar</button>
+        {!readOnly && (
+          <>
+            <button type="button" className="btn" onClick={onEdit} disabled={busy}>Editar</button>
+            <button type="button" className="btn" onClick={onMove} disabled={busy}>Mover a…</button>
+            {actions.canUnblock && (
+              <button type="button" className="btn" onClick={handleUnblockClick} disabled={busy || !card.previousColumn} aria-busy={busy || undefined}>
+                {busy ? 'Desbloqueando…' : `Desbloquear → ${columnLabel(card.previousColumn)}`}
+              </button>
+            )}
+            {actions.canBlock && (
+              <button type="button" className="btn" onClick={onBlock} disabled={busy}>Bloquear tarjeta</button>
+            )}
+            {role === 'lead' && (
+              <button type="button" className="btn" onClick={onReassign} disabled={busy}>Reasignar</button>
+            )}
+          </>
         )}
         <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>Cerrar</button>
       </div>
@@ -415,6 +422,7 @@ function CardDetailDialog({
 
 export default function BoardPage({ teamId, membership }) {
   const session = useSession();
+  const { navigate } = useRouter();
   const { authedRequest } = session;
   const [board, setBoard] = useState(null);
   const [boardState, setBoardState] = useState('loading');
@@ -479,7 +487,14 @@ export default function BoardPage({ teamId, membership }) {
     return () => window.clearInterval(tickId);
   }, []);
 
+  const readOnly = isBoardReadOnly({ me: session.me, board });
+
   useEffect(() => {
+    if (readOnly) {
+      setCategories([]);
+      setMembers([]);
+      return undefined;
+    }
     let active = true;
     (async () => {
       try {
@@ -502,7 +517,7 @@ export default function BoardPage({ teamId, membership }) {
     return () => {
       active = false;
     };
-  }, [teamId, membership.role, authedRequest]);
+  }, [teamId, membership.role, readOnly, authedRequest]);
 
   useEffect(() => {
     if (dialog?.cardId && board && !board.cards.some((item) => item.id === dialog.cardId)) {
@@ -574,6 +589,12 @@ export default function BoardPage({ teamId, membership }) {
               <span className="tag tag--muted">
                 {role === 'lead' ? 'Todas las tarjetas del equipo' : 'Sólo sus tarjetas'}
               </span>
+              {readOnly && (
+                <span className="tag tag--info">
+                  <Icon name="eye" />
+                  Solo lectura
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -588,7 +609,7 @@ export default function BoardPage({ teamId, membership }) {
                   : 'Actualizando…'}
             </span>
           </span>
-          {board?.sprint && (
+          {board?.sprint && !readOnly && (
             <button type="button" className="btn btn--primary" onClick={() => setDialog({ type: 'create' })}>
               <Icon name="plus" />
               Nueva tarjeta
@@ -596,6 +617,16 @@ export default function BoardPage({ teamId, membership }) {
           )}
         </div>
       </div>
+
+      {readOnly && board && (
+        <div className="board-notice">
+          <Alert
+            tone="info"
+            title={`Está viendo el tablero como ${session.me?.emulation?.targetEmail ?? board.emulation?.targetEmail ?? 'la cuenta emulada'} (${role === 'lead' ? 'Lead' : 'Member'}).`}
+            text="La emulación es de solo lectura: no hay controles de escritura. Para volver a la consola use «Salir de emulación» en la banda superior."
+          />
+        </div>
+      )}
 
       {actionNotice && (
         <div className="board-notice">
@@ -622,8 +653,24 @@ export default function BoardPage({ teamId, membership }) {
 
       {boardState === 'error' && boardError && (
         <div className="board-notice">
-          <Alert tone="error" title={boardError.title} text={boardError.text} detail={boardError.detail} errors={boardError.errors} />
-          <button type="button" className="btn" onClick={handleRetry}>Reintentar</button>
+          {session.me?.emulation && boardError.status === 404 ? (
+            <>
+              <Alert
+                tone="error"
+                title={`${session.me.emulation.targetEmail} no pertenece a ese equipo.`}
+                text="Elija otro equipo en la consola o salga de la emulación para continuar."
+                detail={boardError.detail}
+              />
+              <button type="button" className="btn" onClick={() => navigate('/admin')}>
+                Volver a la consola
+              </button>
+            </>
+          ) : (
+            <>
+              <Alert tone="error" title={boardError.title} text={boardError.text} detail={boardError.detail} errors={boardError.errors} />
+              <button type="button" className="btn" onClick={handleRetry}>Reintentar</button>
+            </>
+          )}
         </div>
       )}
 
@@ -723,6 +770,7 @@ export default function BoardPage({ teamId, membership }) {
           key={`detail-${activeCard.id}`}
           card={activeCard}
           role={role}
+          readOnly={readOnly}
           onClose={() => setDialog(null)}
           onEdit={() => setDialog({ type: 'edit', cardId: activeCard.id })}
           onMove={() => setDialog({ type: 'move', cardId: activeCard.id })}

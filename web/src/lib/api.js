@@ -161,6 +161,42 @@ const ERROR_MESSAGES = {
     title: 'La solicitud ya fue resuelta.',
     text: 'Actualice la lista para ver su estado actual.',
   },
+  EMAIL_TAKEN: {
+    title: 'El correo electrónico ya está en uso.',
+    text: 'Ya existe una cuenta con ese correo electrónico.',
+  },
+  TEAM_NAME_DUPLICATE: {
+    title: 'Ya existe un equipo con ese nombre.',
+    text: 'Elija otro nombre para el equipo.',
+  },
+  INVALID_TIMEZONE: {
+    title: 'La zona horaria no es válida.',
+    text: 'Indique un identificador IANA válido, por ejemplo America/Mexico_City.',
+  },
+  CANNOT_DEACTIVATE_SELF: {
+    title: 'No puede desactivar su propia cuenta.',
+    text: 'Solicite a otro administrador que realice la desactivación.',
+  },
+  USER_INACTIVE: {
+    title: 'La cuenta está inactiva.',
+    text: 'Reactive la cuenta antes de asignarla como lead.',
+  },
+  ADMIN_NOT_MEMBER: {
+    title: 'Una cuenta de administración no puede ser miembro.',
+    text: 'Seleccione una cuenta que no sea de administración.',
+  },
+  PRIMARY_LEAD_ALREADY_ASSIGNED: {
+    title: 'El equipo ya tiene Lead principal.',
+    text: 'Solo puede existir un Lead principal por equipo.',
+  },
+  SUCCESSOR_ALREADY_ASSIGNED: {
+    title: 'El equipo ya tiene un sucesor.',
+    text: 'Solo puede existir un lead en preparación por equipo.',
+  },
+  EMULATION_ALREADY_OPEN: {
+    title: 'Ya existe una emulación abierta.',
+    text: 'Cierre la emulación actual antes de iniciar otra.',
+  },
   NETWORK_ERROR: {
     title: 'No fue posible conectar con el servidor.',
     text: 'Revise la conexión e intente nuevamente.',

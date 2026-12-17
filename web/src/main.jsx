@@ -11,6 +11,7 @@ import './styles/components.css';
 import './styles.css';
 import './styles/board.css';
 import './styles/lead.css';
+import './styles/admin.css';
 import App from './App.jsx';
 import { RouterProvider } from './router/Router.jsx';
 import { SessionProvider } from './session/SessionContext.jsx';
