@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relevo — Tablero de equipo</title>
+  <meta name="description" content="Relevo — Tablero de equipo: tablero de tareas por estado para equipos. Instalable en su servidor con Docker.">
+  <meta name="theme-color" content="#F4F6F9">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#portada">
+        <img src="assets/favicon.svg" width="24" height="24" alt="" aria-hidden="true">
+        <span>Relevo</span>
+      </a>
+      <!-- TODO(D-37): reemplazar href="#descarga" por la URL real de la release cuando el operador la provea -->
+      <a class="btn btn--secondary btn--sm" href="#descarga">Descargar Relevo</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <!-- Portada editorial -->
+    <section class="cover" id="portada" aria-labelledby="portada-titulo">
+      <div class="wrap">
+        <div class="cover__bar">
+          <p class="mono-label">Presentación de producto</p>
+          <p class="mono-label">Versión 1 · autoinstalable</p>
+        </div>
+
+        <div class="cover__grid">
+          <div class="cover__main">
+            <div class="lockup">
+              <img class="lockup__iso" src="assets/favicon.svg" width="64" height="64" alt="Isotipo de Relevo: dos cuadrados desplazados en diagonal, uno en tinta y otro en petróleo">
+              <div>
+                <h1 class="wordmark" id="portada-titulo">Relevo</h1>
+                <p class="lockup__descriptor">Tablero de equipo</p>
+              </div>
+            </div>
+
+            <p class="cover__tagline">El trabajo cambia de manos; el registro queda.</p>
+
+            <p class="cover__lead">Relevo es un tablero de tareas por estado para equipos que se instala en servidor propio: on-premise/LAN, en un VPS o con Docker local. Cada equipo tiene su tablero con cuatro columnas fijas, su sprint activo y su zona horaria; cada cambio queda registrado y el mando del equipo se traspasa sin huecos. Funciona sin servicios externos.</p>
+
+            <div class="cover__actions">
+              <!-- TODO(D-37): reemplazar href="#descarga" por la URL real de la release cuando el operador la provea -->
+              <a class="btn btn--primary btn--lg" href="#descarga">Descargar Relevo</a>
+              <a class="cover__alt-link" href="#instalacion">Cómo instalar</a>
+            </div>
+
+            <dl class="cover__specs">
+              <div class="cover__spec">
+                <dt class="mono-label">Instalación</dt>
+                <dd>Docker Compose</dd>
+              </div>
+              <div class="cover__spec">
+                <dt class="mono-label">Datos</dt>
+                <dd>En su servidor</dd>
+              </div>
+              <div class="cover__spec">
+                <dt class="mono-label">Acceso</dt>
+                <dd>Red de la organización</dd>
+              </div>
+            </dl>
+          </div>
+
+          <nav class="index-panel" aria-label="Índice de la página">
+            <div class="index-panel__head">
+              <span class="mono-label">Índice</span>
+              <span class="mono-label">01–05</span>
+            </div>
+            <ol class="index-list">
+              <li>
+                <a href="#que-es">
+                  <span class="index-num">01</span>
+                  <span class="index-title">Qué es</span>
+                  <span class="index-desc">Tablero, equipos, sprints y roles</span>
+                </a>
+              </li>
+              <li>
+                <a href="#beneficios">
+                  <span class="index-num">02</span>
+                  <span class="index-title">Beneficios</span>
+                  <span class="index-desc">Seis reglas, cada una con su referencia</span>
+                </a>
+              </li>
+              <li>
+                <a href="#como-funciona">
+                  <span class="index-num">03</span>
+                  <span class="index-title">Cómo funciona</span>
+                  <span class="index-desc">Roles, ciclo de sprint y relevo del lead</span>
+                </a>
+              </li>
+              <li>
+                <a href="#alcance">
+                  <span class="index-num">04</span>
+                  <span class="index-title">Alcance y límites</span>
+                  <span class="index-desc">Lo que la versión 1 no incluye</span>
+                </a>
+              </li>
+              <li>
+                <a href="#descarga">
+                  <span class="index-num">05</span>
+                  <span class="index-title">Descarga e instalación</span>
+                  <span class="index-desc">Requisitos, destinos y puesta en marcha segura</span>
+                </a>
+              </li>
+            </ol>
+            <p class="index-panel__foot">
+              <span class="mono-label">Relevo</span>
+              <span class="mono-label">Versión 1</span>
+            </p>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 · Qué es -->
+    <section class="section" id="que-es" aria-labelledby="que-es-titulo">
+      <div class="wrap section-grid">
+        <div class="section-rail">
+          <p class="rail-num">01</p>
+          <p class="rail-label">Qué es</p>
+        </div>
+        <div class="section-body">
+          <div class="section-head">
+            <h2 id="que-es-titulo">Un tablero de tareas por estado para equipos</h2>
+            <p class="lead">Relevo organiza el trabajo de cada equipo en un tablero de tareas por estado. Un equipo tiene un tablero, un sprint activo y una zona horaria; una misma cuenta puede pertenecer a varios equipos con un rol distinto en cada uno.</p>
+          </div>
+
+          <ol class="board-schema" aria-label="Las cuatro columnas fijas del tablero">
+            <li class="column-card">
+              <div class="column-card__head">
+                <span class="mono-label">Columna 01</span>
+                <span class="led" aria-hidden="true"></span>
+              </div>
+              <p class="column-card__state">To-do</p>
+              <p class="column-card__desc">Punto de partida de las tarjetas nuevas.</p>
+            </li>
+            <li class="column-card">
+              <div class="column-card__head">
+                <span class="mono-label">Columna 02</span>
+                <span class="led" aria-hidden="true"></span>
+              </div>
+              <p class="column-card__state">In Progress</p>
+              <p class="column-card__desc">Trabajo en curso del equipo.</p>
+            </li>
+            <li class="column-card column-card--blocked">
+              <div class="column-card__head">
+                <span class="mono-label">Columna 03</span>
+                <span class="tag">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                  Bloqueada
+                </span>
+              </div>
+              <p class="column-card__state">Blocked</p>
+              <p class="column-card__desc">Bloqueo con motivo obligatorio; recuerda la columna de origen.</p>
+            </li>
+            <li class="column-card">
+              <div class="column-card__head">
+                <span class="mono-label">Columna 04</span>
+                <span class="led" aria-hidden="true"></span>
+              </div>
+              <p class="column-card__state">Completed</p>
+              <p class="column-card__desc">Trabajo terminado; al cerrar el sprint pasa al histórico de lectura.</p>
+            </li>
+          </ol>
+
+          <p class="note">Las columnas son fijas: no se reordenan ni se renombran, y el recorrido es el mismo para todos los equipos. El bloqueo no es una marca sobre la tarjeta: es la tercera columna, con motivo obligatorio y columna de origen.</p>
+
+          <dl class="facts">
+            <div class="fact">
+              <dt class="mono-label">Equipos</dt>
+              <dd>Varios equipos, un tablero por equipo. Una misma cuenta puede integrar varios equipos con un rol distinto en cada uno.</dd>
+            </div>
+            <div class="fact">
+              <dt class="mono-label">Roles</dt>
+              <dd><code>member</code>, <code>lead</code> y <code>admin</code>. El rol de member o lead es por equipo; el admin es global y no pertenece a los equipos.</dd>
+            </div>
+            <div class="fact">
+              <dt class="mono-label">Sprints</dt>
+              <dd>Cada equipo programa sprints con fecha de inicio y fin. El cierre es automático y, si no hay un sprint siguiente programado, el sistema crea un sprint temporal sin fecha de fin.</dd>
+            </div>
+            <div class="fact">
+              <dt class="mono-label">Idioma</dt>
+              <dd>La interfaz está en español formal. Los estados del tablero se muestran en inglés: <code>To-do</code>, <code>In Progress</code>, <code>Blocked</code> y <code>Completed</code>.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · Beneficios -->
+    <section class="section" id="beneficios" aria-labelledby="beneficios-titulo">
+      <div class="wrap section-grid">
+        <div class="section-rail">
+          <p class="rail-num">02</p>
+          <p class="rail-label">Beneficios</p>
+        </div>
+        <div class="section-body">
+          <div class="section-head">
+            <h2 id="beneficios-titulo">Seis reglas que ordenan el trabajo del equipo</h2>
+            <p class="lead">Para equipos que quieren registrar su trabajo en su propio servidor: cada beneficio resume una regla vigente de la versión 1. La referencia al pie de cada panel indica la decisión de <code>docs/ACLARACIONES.md</code> que respalda el texto.</p>
+          </div>
+
+          <ol class="benefits">
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-01</span>
+                <h3>Claridad</h3>
+              </div>
+              <p>Cuatro columnas fijas para todos los equipos: <code>To-do</code>, <code>In Progress</code>, <code>Blocked</code> y <code>Completed</code>. Bloquear una tarjeta exige un motivo y la tarjeta recuerda su columna de origen; al desbloquearla, vuelve a esa columna.</p>
+              <p class="ref">Ref. D-04 · D-05</p>
+            </li>
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-02</span>
+                <h3>Foco y privacidad</h3>
+              </div>
+              <p>El <code>member</code> ve, crea y mueve únicamente sus propias tarjetas: las de sus compañeros y sus contadores no se exponen. El <code>lead</code> ve y mueve todo el equipo. El <code>admin</code> no entra al tablero: sólo puede emularlo en solo lectura.</p>
+              <p class="ref">Ref. D-04 · D-18 · D-22 · D-27</p>
+            </li>
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-03</span>
+                <h3>Continuidad y relevo</h3>
+              </div>
+              <p>Cada equipo tiene un Lead principal obligatorio y, de forma opcional, un Lead en preparación como sucesor; máximo dos leads, con los mismos permisos. La promoción del sucesor es una sola operación: el principal anterior sale del equipo y el sucesor asume. Al cerrar un sprint, lo completado queda como histórico de lectura y lo no completado pasa al sprint siguiente en la misma columna.</p>
+              <p class="ref">Ref. D-15 · D-26 · D-33</p>
+            </li>
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-04</span>
+                <h3>Orden en categorías</h3>
+              </div>
+              <p>Cada tarjeta puede llevar una categoría opcional: un catálogo global que cada equipo activa de forma opt-in y categorías propias del equipo. Los miembros pueden solicitar una categoría; el lead la aprueba o la rechaza, y la solicitud queda como pendiente, aprobada o rechazada.</p>
+              <p class="ref">Ref. D-16 · D-24 · D-28 · D-29 · D-32</p>
+            </li>
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-05</span>
+                <h3>Control y trazabilidad</h3>
+              </div>
+              <p>Un registro de auditoría inmutable anota toda mutación de datos, incluido el título de la tarjeta y sin valores sensibles; sólo el <code>admin</code> puede consultarlo. La emulación del <code>admin</code> es de solo lectura, se muestra con una banda visible y no permite escribir; el inicio y el fin de cada emulación quedan registrados.</p>
+              <p class="ref">Ref. D-17 · D-22 · D-23 · D-27</p>
+            </li>
+            <li class="benefit">
+              <div class="benefit__head">
+                <span class="benefit__num">B-06</span>
+                <h3>Operación sencilla</h3>
+              </div>
+              <p>Sin tiempo real: el tablero se actualiza por polling cada 30 segundos. Sin correo saliente: la invitación es un enlace de un solo uso, válido durante 7 días, que el lead comparte. Relevo se instala en el servidor del equipo con Docker Compose, sin servicios externos.</p>
+              <p class="ref">Ref. D-07 · D-13 · D-37</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Cómo funciona -->
+    <section class="section" id="como-funciona" aria-labelledby="como-funciona-titulo">
+      <div class="wrap section-grid">
+        <div class="section-rail">
+          <p class="rail-num">03</p>
+          <p class="rail-label">Cómo funciona</p>
+        </div>
+        <div class="section-body">
+          <div class="section-head">
+            <h2 id="como-funciona-titulo">Roles, ciclo de sprint y relevo del lead</h2>
+            <p class="lead">Tres piezas sostienen la operación diaria: quién puede hacer qué, cuándo termina cada sprint y cómo cambia el mando del equipo.</p>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3>Roles</h3>
+              <span class="mono-label">03.1</span>
+            </div>
+            <ul class="roles">
+              <li class="role">
+                <p class="mono-label">Rol 01</p>
+                <p class="role__name">member</p>
+                <p class="role__desc">Crea, edita y mueve sólo sus tarjetas, las bloquea con motivo y puede solicitar categorías para su equipo. Ve únicamente sus propias tarjetas y contadores.</p>
+              </li>
+              <li class="role">
+                <p class="mono-label">Rol 02</p>
+                <p class="role__name">lead</p>
+                <p class="role__desc">Ve y mueve todas las tarjetas del equipo, asigna y reasigna responsables, programa y cierra sprints, invita y da de baja miembros, activa categorías globales y resuelve solicitudes.</p>
+              </li>
+              <li class="role">
+                <p class="mono-label">Rol 03</p>
+                <p class="role__name">admin</p>
+                <p class="role__desc">Es global y no pertenece a los equipos. Crea equipos, designa y promueve leads, gestiona cuentas y categorías globales, lee el registro de auditoría y emula tableros en solo lectura.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3>Ciclo de sprint</h3>
+              <span class="mono-label">03.2</span>
+            </div>
+            <ol class="steps">
+              <li class="step">
+                <p class="mono-label">Etapa 01</p>
+                <p class="step__name">Programado</p>
+                <p class="step__desc">El lead fija la fecha de inicio y la fecha de fin. Sólo puede haber un sprint programado a la vez.</p>
+              </li>
+              <li class="step">
+                <p class="mono-label">Etapa 02</p>
+                <p class="step__name">Activo</p>
+                <p class="step__desc">El tablero del equipo trabaja sobre este sprint. El lead puede cerrarlo antes de la fecha de fin; si hay un sprint programado, se activa en ese momento.</p>
+              </li>
+              <li class="step">
+                <p class="mono-label">Etapa 03</p>
+                <p class="step__name">Cerrado</p>
+                <p class="step__desc">El cierre automático ocurre a las 23:59 del último día (fecha de fin inclusive) en la zona horaria del equipo. En la versión 1, el cierre es irreversible.</p>
+              </li>
+            </ol>
+            <div class="callout">
+              <div class="callout__row">
+                <p class="mono-label">Sprint temporal</p>
+                <p>Si el sprint se autocierra y no hay otro programado, el sistema crea un sprint temporal sin fecha de fin. Sólo el sprint temporal puede no tener fecha: el lead se la fija o lo cierra a mano; mientras no tenga fecha, no hay autocierre. La zona horaria la fija el administrador al crear el equipo y el lead puede editarla; el cambio queda en el registro.</p>
+              </div>
+              <div class="callout__row">
+                <p class="mono-label">Al cerrar</p>
+                <p><code>Completed</code> queda en el sprint cerrado como histórico de solo lectura y lo no completado pasa al sprint nuevo en la misma columna.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3>Relevo del lead</h3>
+              <span class="mono-label">03.3</span>
+            </div>
+            <div class="split">
+              <div class="split__text">
+                <p>Cada equipo tiene exactamente un <strong>Lead principal</strong>, obligatorio, y de forma opcional un <strong>Lead en preparación</strong>: el sucesor. Máximo dos leads por equipo. Ambos tienen los mismos permisos de lead; la diferencia es de designación.</p>
+                <p>Un equipo no puede quedar sin lead: retirar al principal exige un sucesor y la promoción se resuelve en la misma operación. Sólo el administrador designa, promueve y retira leads.</p>
+              </div>
+              <div class="panel handover">
+                <div class="panel__head">
+                  <span class="mono-label">Designación de leads</span>
+                  <span class="mono-label">Sólo admin</span>
+                </div>
+                <ul class="handover__list">
+                  <li class="handover__item">
+                    <span class="mono-label">Obligatorio</span>
+                    <p class="handover__role">Lead principal</p>
+                    <p class="handover__detail">Uno por equipo · no puede quedar vacante</p>
+                  </li>
+                  <li class="handover__item">
+                    <span class="mono-label">Opcional</span>
+                    <p class="handover__role">Lead en preparación</p>
+                    <p class="handover__detail">Sucesor · mismos permisos de lead</p>
+                  </li>
+                </ul>
+                <p class="handover__op"><span class="mono-label">Operación · relevo</span>Promover sucesor a principal: el sucesor pasa a Lead principal y el principal anterior sale del equipo, en una sola operación.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Alcance y límites -->
+    <section class="section" id="alcance" aria-labelledby="alcance-titulo">
+      <div class="wrap section-grid">
+        <div class="section-rail">
+          <p class="rail-num">04</p>
+          <p class="rail-label">Alcance y límites de v1</p>
+        </div>
+        <div class="section-body">
+          <div class="section-head">
+            <h2 id="alcance-titulo">Alcance y límites de la versión 1</h2>
+            <p class="lead">Estos límites forman parte del diseño de la versión 1 y se declaran de forma explícita. El sitio describe únicamente funciones vigentes en esa versión.</p>
+          </div>
+
+          <ul class="limits">
+            <li class="limit">
+              <span class="limit__num mono-label">Límite 01</span>
+              <h3>Sin tiempo real</h3>
+              <p>El tablero se actualiza por polling cada 30 segundos. No hay conexión en vivo ni notificaciones instantáneas entre sesiones.</p>
+            </li>
+            <li class="limit">
+              <span class="limit__num mono-label">Límite 02</span>
+              <h3>Sin correo saliente</h3>
+              <p>Relevo no envía correos. La invitación es un enlace de un solo uso, con 7 días de validez, que el lead del equipo comparte.</p>
+            </li>
+            <li class="limit">
+              <span class="limit__num mono-label">Límite 03</span>
+              <h3>Sin métricas calculadas</h3>
+              <p>La versión 1 guarda las transiciones y el histórico por sprint, pero no calcula métricas ni tableros de indicadores.</p>
+            </li>
+            <li class="limit">
+              <span class="limit__num mono-label">Límite 04</span>
+              <h3>Sin modo oscuro</h3>
+              <p>La interfaz se ofrece únicamente en tema claro.</p>
+            </li>
+            <li class="limit">
+              <span class="limit__num mono-label">Límite 05</span>
+              <h3>Cierre de sprint irreversible</h3>
+              <p>Un sprint cerrado no se reabre. Lo completado queda como histórico de lectura y lo no completado pasa al sprint siguiente en la misma columna.</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Descarga e instalación -->
+    <section class="section" id="descarga" aria-labelledby="descarga-titulo">
+      <div class="wrap section-grid">
+        <div class="section-rail">
+          <p class="rail-num">05</p>
+          <p class="rail-label">Descarga e instalación</p>
+        </div>
+        <div class="section-body">
+          <div class="section-head">
+            <h2 id="descarga-titulo">Descarga e instalación</h2>
+            <p class="lead">Relevo se distribuye como archivo fuente de la release y se instala con Docker Compose en el servidor del equipo. No hay binario ni instalador nativo: la imagen se construye en su propio servidor.</p>
+          </div>
+
+          <div class="panel download-panel">
+            <div class="panel__head">
+              <span class="mono-label">Descarga</span>
+              <span class="mono-label">v1.0.0</span>
+            </div>
+            <div class="panel__body">
+              <div class="download-panel__grid">
+                <div class="download-panel__main">
+                  <h3 class="download-panel__title">Relevo v1.0.0</h3>
+                  <p class="download-panel__text">Archivo fuente de la release; la imagen se construye en su propio servidor.</p>
+                </div>
+                <dl class="download-panel__specs">
+                  <div class="download-panel__spec">
+                    <dt class="mono-label">Versión</dt>
+                    <dd>v1.0.0</dd>
+                  </div>
+                  <div class="download-panel__spec">
+                    <dt class="mono-label">Requisito</dt>
+                    <dd>Docker con Docker Compose</dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="download-panel__actions">
+                <!-- TODO(D-37): reemplazar href="#descarga" por la URL real de la release cuando el operador la provea -->
+                <a class="btn btn--primary btn--lg" href="#descarga">Descargar Relevo</a>
+                <a class="btn btn--secondary" href="#instalacion">Cómo instalar</a>
+              </div>
+              <p class="download-panel__note">Instrucciones completas de instalación, variables de entorno y respaldo del volumen: README del proyecto.</p>
+            </div>
+          </div>
+
+          <div class="block" id="instalacion">
+            <div class="block-head">
+              <h3>Cómo instalar</h3>
+              <span class="mono-label">05.1</span>
+            </div>
+            <p class="block__lead">Los tres destinos usan el mismo Docker Compose del proyecto (servicios <code>db</code>, <code>api</code>, <code>web</code> y <code>proxy</code>); cambia dónde se ejecuta y cómo se publica.</p>
+            <ul class="targets">
+              <li class="target">
+                <p class="mono-label">Destino 01</p>
+                <p class="target__name">On-premise / LAN</p>
+                <p class="target__desc">Desde la raíz del proyecto: <code>docker compose up -d --build</code>. Único puerto publicado: <code>8080</code> (sólo <code>proxy</code>). Los datos quedan en el volumen <code>pgdata</code>. Funciona sin servicios externos.</p>
+              </li>
+              <li class="target">
+                <p class="mono-label">Destino 02</p>
+                <p class="target__name">VPS</p>
+                <p class="target__desc">La misma pila detrás de un proxy TLS del host. Configurar <code>COOKIE_SECURE=true</code>, <code>PUBLIC_BASE_URL</code> con el dominio real y <code>ALLOWED_ORIGIN</code> si aplica. La publicación a Internet es un despliegue del operador, fuera del compose.</p>
+              </li>
+              <li class="target">
+                <p class="mono-label">Destino 03</p>
+                <p class="target__name">Docker local (prueba)</p>
+                <p class="target__desc">Igual que on-premise, en una máquina personal, para probar la aplicación antes de instalarla en el servidor del equipo.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3>Puesta en marcha segura</h3>
+              <span class="mono-label">05.2</span>
+            </div>
+            <ol class="safestart">
+              <li>
+                <span class="mono-label">Paso 01</span>
+                <p>Antes del primer arranque, cambie <code>ADMIN_EMAIL</code> y <code>ADMIN_PASSWORD</code> semilla. Los valores incluidos en el compose son sólo de desarrollo y no deben reutilizarse en un servidor real.</p>
+              </li>
+              <li>
+                <span class="mono-label">Paso 02</span>
+                <p>Respaldar el volumen <code>pgdata</code>: contiene los datos de PostgreSQL. En una instalación con datos no ejecute <code>docker compose down -v</code>, que borra el volumen.</p>
+              </li>
+              <li>
+                <span class="mono-label">Paso 03</span>
+                <p>El admin crea el equipo y designa al Lead principal; de forma opcional designa también al Lead en preparación (sucesor).</p>
+              </li>
+              <li>
+                <span class="mono-label">Paso 04</span>
+                <p>El lead comparte la invitación de un solo uso, válida 7 días. La persona invitada crea su cuenta o inicia sesión y se une al equipo.</p>
+              </li>
+            </ol>
+          </div>
+
+          <p class="note">Relevo no es un servicio alojado: cada equipo instala y opera su propia instancia. Sin alta pública: las cuentas se crean a partir de la invitación de un lead del equipo.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <p class="site-footer__brand">
+        <img src="assets/favicon.svg" width="16" height="16" alt="" aria-hidden="true">
+        <span>Relevo · Tablero de equipo</span>
+      </p>
+      <p class="site-footer__notice">Autoinstalable · Docker Compose</p>
+      <p class="site-footer__meta">
+        <span>Sitio estático · sin scripts · sin cookies</span>
+        <span>© 2026</span>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

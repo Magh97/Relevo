@@ -1,6 +1,6 @@
 # ADR-11 — Sitio de presentación de Relevo (estático, en la LAN)
 
-> **Estado:** aceptado por el operador (2026-12-17) · rol: architect.
+> **Estado:** aceptado por el operador (2026-12-17); **reemplazado parcialmente por ADR-12** (audiencia comunidad, CTA de descarga, sin `noindex` ni pie interno). Sigue vigente la mecánica: página estática en `web/public/sitio/` servida en `/sitio/` por el `web` nginx existente, sin servicio nuevo. · rol: architect.
 > **Insumos:** `docs/ACLARACIONES.md` §9 (D-35, Q1–Q8), `docs/brand/CONCEPTOS.md`, `docs/ARQUITECTURA.md` §0–§2 (ADR-01), `docs/PLAN.md` §10.
 > **Alcance:** nueva capacidad de cara al usuario (página que presenta Relevo y sus beneficios). No cambia la API, la BD ni el modelo de autorización.
 
