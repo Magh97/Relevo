@@ -1,0 +1,6 @@
+OK: POST /api/auth/login -> 200 + Set-Cookie HttpOnly; SameSite=Lax
+OK: GET /api/me (con cookie) -> 200 admin@example.com, isAdmin=true, memberships=[], emulation=null
+OK: GET /api/me (sin cookie) -> 401 problem+json AUTH_REQUIRED
+OK: POST /api/auth/login (contraseña incorrecta) -> 401 problem+json INVALID_CREDENTIALS sin Set-Cookie
+OK: POST /api/auth/logout -> 204 + Set-Cookie Max-Age=0
+OK: GET /api/me (cookie vieja tras logout) -> 401 AUTH_REQUIRED

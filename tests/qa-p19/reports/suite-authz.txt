@@ -1,0 +1,60 @@
+# P-17 · Matriz de autorización (15 acciones × 3 roles = 45 celdas)
+run=authz-mxr09d88-2y3c base=http://localhost:8080 fechaLocal=2026-12-16 (America/Mexico_City)
+
+A1 · member · permitida · PASS   # Ver tablero
+A1 · lead · permitida · PASS   # Ver tablero
+A1 · admin · denegada · PASS   # Ver tablero
+A2 · member · permitida · PASS   # Crear tarjeta
+A2 · lead · permitida · PASS   # Crear tarjeta
+A2 · admin · denegada · PASS   # Crear tarjeta
+A3 · member · permitida · PASS   # Editar contenido
+A3 · lead · permitida · PASS   # Editar contenido
+A3 · admin · denegada · PASS   # Editar contenido
+A4 · member · permitida · PASS   # Mover entre columnas
+A4 · lead · permitida · PASS   # Mover entre columnas
+A4 · admin · denegada · PASS   # Mover entre columnas
+A5 · member · denegada · PASS   # Reasignar responsable
+A5 · lead · permitida · PASS   # Reasignar responsable
+A5 · admin · denegada · PASS   # Reasignar responsable
+A6 · member · permitida · PASS   # Bloquear / desbloquear
+A6 · lead · permitida · PASS   # Bloquear / desbloquear
+A6 · admin · denegada · PASS   # Bloquear / desbloquear
+A7 · member · denegada · PASS   # Gestionar sprints
+A7 · lead · permitida · PASS   # Gestionar sprints
+A7 · admin · denegada · PASS   # Gestionar sprints
+A8 · member · denegada · PASS   # Invitar miembro
+A8 · lead · permitida · PASS   # Invitar miembro
+A8 · admin · denegada · PASS   # Invitar miembro
+A9 · member · denegada · PASS   # Dar de baja a un miembro
+A9 · lead · permitida · PASS   # Dar de baja a un miembro
+A9 · admin · denegada · PASS   # Dar de baja a un miembro
+A10 · member · denegada · PASS   # Crear equipo / lead
+A10 · lead · denegada · PASS   # Crear equipo / lead
+A10 · admin · permitida · PASS   # Crear equipo / lead
+A11 · member · denegada · PASS   # Gestionar cuentas
+A11 · lead · denegada · PASS   # Gestionar cuentas
+A11 · admin · permitida · PASS   # Gestionar cuentas
+A12 · member · denegada · PASS   # Gestionar categorías
+A12 · lead · permitida · PASS   # Gestionar categorías
+A12 · admin · permitida · PASS   # Gestionar categorías
+A13 · member · denegada · PASS   # Leer log de auditoría
+A13 · lead · denegada · PASS   # Leer log de auditoría
+A13 · admin · permitida · PASS   # Leer log de auditoría
+A14 · member · denegada · PASS   # Emular (solo lectura)
+A14 · lead · denegada · PASS   # Emular (solo lectura)
+A14 · admin · permitida · PASS   # Emular (solo lectura)
+A15 · member · permitida · PASS   # Solicitar categoría
+A15 · lead · denegada · PASS   # Solicitar categoría
+A15 · admin · denegada · PASS   # Solicitar categoría
+
+# Extras (rol por equipo / cross-team / lecturas de apoyo)
+EXTRA · mixto (member en A) ve solo sus tarjetas en A · PASS
+EXTRA · mixto (lead en B) ve todo el tablero de B · PASS
+EXTRA · mixto: member en A no gestiona sprints (403) y lead en B sí (201) · PASS
+EXTRA · lectura de apoyo GET /teams/{t}/members: member 403, lead 200 · PASS
+EXTRA · cross-team: lead de otro equipo (B) sobre A → 404 en endpoints de equipo · PASS
+EXTRA · admin sin emular: GET /cards/{id} → 404 · PASS
+
+Resumen matriz: 45/45 PASS (0 FAIL) · definición: 21 permitidas / 24 denegadas
+Resumen extras: 6/6 PASS (0 FAIL)
+RESULTADO: PASS

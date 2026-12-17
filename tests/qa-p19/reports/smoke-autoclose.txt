@@ -1,0 +1,2 @@
+OK: setup equipo/sprint/tarjetas (completed + blocked) listo; PATCH endOn=ayer (2026-12-16)
+FAIL: timeout esperando sprint 745078c6-f8c7-4a6b-92a0-ffca81fb95d8 en estado closed (actual: active)

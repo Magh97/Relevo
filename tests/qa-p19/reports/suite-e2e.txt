@@ -1,0 +1,18 @@
+# P-17 · E2E UI (Chrome headless + CDP)
+run=e2e-mxr0aczi-m2pc base=http://localhost:8080 fechaLocal=2026-12-16 (America/Mexico_City)
+chrome=C:\Program Files\Google\Chrome\Application\chrome.exe
+
+OK setup API: team=12f73e37-e645-4da3-be78-df404c8df81a lead=p17.e2e.lead.e2e-mxr0aczi-m2pc@example.com member=p17.e2e.member.e2e-mxr0aczi-m2pc@example.com
+PASS · login lead → tablero con rol lead y ve la tarjeta del member
+PASS · crear tarjeta desde UI: aparece en To-do
+PASS · mover tarjeta To-do → In Progress desde UI
+PASS · bloquear tarjeta con motivo desde UI: aparece en Blocked con el motivo
+PASS · detalle de tarjeta bloqueada ofrece «Desbloquear → In Progress» — botón=Desbloquear → In Progress
+PASS · desbloquear desde UI: vuelve a In Progress y sale de Blocked
+PASS · logout desde menú de usuario → vuelve a /login
+PASS · login member → tablero con etiqueta «Sólo sus tarjetas»
+PASS · member ve su propia tarjeta
+PASS · member NO ve la tarjeta del lead (ni contadores ajenos)
+
+Resumen E2E: 10/10 PASS · total=5.8s
+RESULTADO: PASS

@@ -1,0 +1,15 @@
+OK: setup equipo, sprint activo, categorías, lead, memberA y memberB
+OK: (a) board member sin tarjetas -> sprint activo, nextSprint null, cards []
+OK: (b) memberA crea tarjeta asignada a sí (todo, pos 1000); assigneeId=B -> 403 FORBIDDEN
+OK: (c) lead crea con assignee B + categoría equipo; categoría no disponible 422; assignee ajeno 422
+OK: (d) boards -> memberB sólo B; memberA sólo A1; lead todas en orden columna/posición
+OK: (e) memberA GET/PATCH tarjeta ajena 404; PATCH propia 200; PATCH con assigneeId 403
+OK: (f) lead reasigna A1 -> B; null la oculta a members; reasigna a A
+OK: (g) transiciones y bloqueo/desbloqueo correctos; reason obligatorio en blocked y prohibido fuera de blocked
+OK: (h) 3 tarjetas en todo; mover C con position 0 -> orden C,B,A1 y posiciones 1000,2000,3000
+OK: (i) lead mueve tarjeta de member -> 200
+OK: (j) lead ajeno 404; admin board 403 y admin GET card 404; sin sesión 401
+OK: (k) cierre mueve 2 tarjetas; PATCH/move en cerrado 409 SPRINT_CLOSED; lead GET cerrada 200; member GET cerrada 404
+OK: (l) equipo sin sprint -> board member sprint null cards []; lead POST cards 409 NO_ACTIVE_SPRINT
+OK: (m) auditoría entity=card con actores, column/position/blocked y sin secretos
+SMOKE CARDS: todo OK

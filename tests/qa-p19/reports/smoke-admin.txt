@@ -1,0 +1,8 @@
+OK: login admin (admin@example.com)
+OK: /admin/* -> 403 FORBIDDEN para no-admin y 401 AUTH_REQUIRED sin sesión
+OK: POST /admin/teams -> 201; nombre repetido 409 TEAM_NAME_DUPLICATE; tz inválida 422 INVALID_TIMEZONE
+OK: usuarios A y B creados
+OK: leads -> A principal 200; sin sucesor 409 PRIMARY_LEAD_REQUIRED; segundo principal 409; admin 409 ADMIN_NOT_MEMBER; B sucesor 200
+OK: desactivar A -> relevo a B (principal); sesión de A revocada 401, login 401; reset + reactivar A -> login 200 sin el equipo
+OK: GET /admin/users y detalle; PATCH propio admin 409 CANNOT_DEACTIVATE_SELF; usuario inexistente 404 NOT_FOUND
+SMOKE ADMIN: todo OK

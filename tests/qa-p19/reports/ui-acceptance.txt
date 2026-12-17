@@ -1,0 +1,129 @@
+# P-19 · Aceptación UI (Chrome headless + CDP)
+run=12fqu-2p49 base=http://localhost:8080 hoyLocal=2026-12-16 (America/Mexico_City)
+chrome=C:\Program Files\Google\Chrome\Application\chrome.exe
+
+## 1. Login real (/login)
+PASS · admin inicia sesión en /login → /admin (consola Equipos) — url=/admin
+PASS · admin no tiene acceso al tablero en la consola
+PASS · lead inicia sesión → shell con selector de equipo (Equipo Demo · Lead) — url=/t/00000000-0000-4000-8000-000000000010 selector="Equipo Demo · Lead"
+PASS · member inicia sesión → shell con selector de equipo (Equipo Demo · Member) y nav sólo Tablero/Solicitudes — url=/t/00000000-0000-4000-8000-000000000010 selector="Equipo Demo · Member"
+
+## 5A. Admin: Cuentas
+PASS · crear cuentas desde UI (4 cuentas nuevas activas) — p19.lead.12fqu-2p49@example.com, p19.succ.12fqu-2p49@example.com, p19.existing.12fqu-2p49@example.com, p19.temp.12fqu-2p49@example.com
+PASS · modal Resetear contraseña muestra aviso de cierre de sesiones
+PASS · resetear contraseña desde UI: login con nueva contraseña OK y la anterior falla 401 — old=401
+PASS · confirmación de desactivar cuenta menciona consecuencias y usa btn--danger — botón="Desactivar cuenta"
+PASS · cuenta desactivada desde UI: fila Inactiva y login rechazado 401 — login=401
+PASS · fila de cuenta desactivada ofrece Reactivar cuenta (no se borra)
+PASS · reactivar cuenta desde UI: fila vuelve a Activa
+
+## 5B. Admin: Equipos
+PASS · admin crea equipo con timezone America/Mexico_City desde UI — teamId=88b976a3-dd68-409d-aa87-5f55d61b2614
+PASS · asignar lead principal desde UI
+PASS · designar sucesor desde UI (En preparación) — p19.succ.12fqu-2p49@example.com
+PASS · confirmación Promover sucesor: texto cruzado y btn--danger — botón="Promover sucesor a principal"
+PASS · promover sucesor a principal: principal = sucesor, ex-lead fuera del equipo, Sin sucesor
+PASS · sin sucesor, «Retirar lead principal» está deshabilitado con ayuda — {"disabled":true,"help":"Un equipo necesita un lead principal. Designe un sucesor para poder cambiar de lead."}
+PASS · retirar sucesor con confirmación: vuelve a Sin sucesor
+
+## 5C. Admin: Categorías globales
+PASS · crear categoría global desde UI (Activa) — P19Global 12fqu-2p49
+PASS · duplicado de categoría global: error 409 CATEGORY_NAME_DUPLICATE visible
+PASS · desactivar categoría global desde UI (Inactiva + Reactivar)
+PASS · reactivar categoría global desde UI (Activa)
+
+## 5D. Admin: Log de auditoría
+PASS · log de auditoría: fila expandible con detalle Antes/Después en dos paneles — headings=Antes,Después preLens=96,95
+
+## 4A. Lead: Sprints
+PASS · lead crea sprint activo con fechas desde UI (Sprint 1, Lead) — 01 / en curso |  | sprint activo | activo | sprint | sprint 1 | origen | lead | inicio | 16/12/2026 | fecha de fin | 26/12/2026 | zona horaria | america/mexico_city | editar fechas | cerrar sprint
+PASS · lead programa siguiente sprint desde UI (Sprint 2, Programado)
+PASS · cierre de sprint pide confirmación danger mencionando el programado y lo irreversible — botón="Cerrar sprint"
+PASS · cerrar Sprint 1 activa el programado Sprint 2
+PASS · aviso de éxito del cierre visible (Sprint 1 cerrado)
+PASS · cierre sin programado advierte que nace un sprint temporal sin fecha de fin
+PASS · cierre sin programado crea Sprint 3 Temporal (sistema) sin fecha de fin
+PASS · lead fija fecha de fin al sprint temporal (deja de decir Sin fecha de fin) — 01 / en curso |  | sprint activo | activo | sprint | sprint 3 | origen | temporal (sistema) | inicio | 16/12/2026 | fecha de fin | 31/12/2026 | zona horaria | america/mexico_city | cambiar fecha de fin | cerrar sprint
+PASS · histórico de sprint cerrado es solo lectura (diálogo sólo con Cerrar) — botones=["Cerrar"]
+
+## 4B. Lead: Categorías
+PASS · lead crea categoría propia desde UI — P19Propia 12fqu-2p49
+PASS · duplicado de categoría propia: 409 CATEGORY_NAME_DUPLICATE visible
+PASS · lead activa una categoría global para su equipo (Activada en el equipo · Disponible)
+
+## 2A. Lead: Miembros, invitaciones 1 uso, copiar, revocar
+PASS · lead invita email nuevo desde UI: enlace de un solo uso visible con aviso — http://localhost:8080/invite/fSzpZBItfoh12HoBdbUwhcpVzc5nQlPBXeWEXfUoShk
+PASS · botón Copiar enlace confirma «Enlace copiado»
+PASS · segunda invitación (cuenta existente) genera otro enlace
+PASS · revocar invitación pide confirmación mencionando que el enlace deja de ser válido
+PASS · invitación revocada queda en estado Revocada (sin acción Revocar)
+PASS · invitación expirable preparada para verificación de mensaje de vencimiento — MY7_Eq8C…
+
+## 2B. Invitaciones: canje en contexto limpio (nueva/existente/revocada/expirada/inválida)
+PASS · invitación cuenta nueva: crea contraseña, entra como member al equipo — rol=member
+PASS · token de un solo uso: reabrir enlace muestra mensaje de ya utilizada/no válida
+PASS · enlace inválido muestra mensaje de invitación no válida
+PASS · enlace revocado muestra mensaje «La invitación fue revocada»
+PASS · enlace vencido (expires_at pasado) muestra mensaje «La invitación venció»
+PASS · invitación cuenta existente: pide iniciar sesión y muestra el correo correcto
+PASS · cuenta existente inicia sesión desde la invitación y queda como member del equipo — rol=member
+
+## 4C. Lead: baja de member + tablero lead
+PASS · roster muestra lead principal y ambos members
+PASS · dar de baja member: confirmación danger aclara que la cuenta sigue existiendo — botón="Dar de baja"
+PASS · member dado de baja desaparece del roster activo
+PASS · la cuenta del member dado de baja sigue existiendo (login 200) y ya no está en el equipo — equipos=0
+
+## 3A. Tablero lead: crear, mover, bloquear, detalle, reasignar, desbloquear, polling
+PASS · lead ve la etiqueta «Todas las tarjetas del equipo» y 4 columnas fijas
+PASS · lead crea tarjeta con responsable y categoría desde UI → To-do
+PASS · tarjeta muestra responsable y categoría — P19 Card A 12fqu-2p49 | P19Propia 12fqu-2p49 |  | Responsable: p19.new.12fqu-2p49@example.com
+PASS · lead crea tarjeta sin responsable (opcional) → To-do
+PASS · lead mueve tarjeta To-do → In Progress desde UI
+PASS · bloquear sin motivo muestra validación en línea
+PASS · mover a Blocked exige motivo y la tarjeta aparece en Blocked con motivo
+PASS · detalle de tarjeta bloqueada muestra tag «Bloqueada», motivo y columna de origen — tag="Bloqueada"
+PASS · detalle ofrece «Desbloquear → In Progress» — ["Editar","Mover a…","Desbloquear → In Progress","Reasignar","Cerrar"]
+PASS · lead reasigna tarjeta desde UI (responsable cambia al lead)
+PASS · lead reasigna de vuelta al member desde UI
+PASS · desbloquear devuelve la tarjeta a su columna de origen (In Progress) y sale de Blocked
+  … esperando 31.5 s para observar el polling de 30 s
+PASS · polling cada 30 s: nueva petición GET /board sin recargar la página — {"mark":"stay","fetches":1,"url":"/t/88b976a3-dd68-409d-aa87-5f55d61b2614"}
+
+## 3B. Tablero member + solicitudes de categoría
+PASS · member ve su tarjeta (Card A) y NO ve la tarjeta del lead (Lead Only)
+PASS · detalle del member no ofrece «Reasignar»
+PASS · formulario de nueva tarjeta del member no tiene campo «Responsable»
+PASS · member crea tarjeta asignada a sí mismo desde UI (con categoría disponible) — P19 Member Card 12fqu-2p49 | P19Propia 12fqu-2p49 |  | Responsable: p19.new.12fqu-2p49@example.com
+PASS · member envía 3 solicitudes de categoría desde UI y las ve Pendientes
+
+## 4D. Lead: Solicitudes (aprobar, duplicado 409 sigue pendiente, rechazar)
+PASS · lead aprueba solicitud: pasa a Aprobada y sin acciones
+PASS · aprobar solicitud con nombre duplicado: 409 visible y la solicitud sigue Pendiente con acciones — CATEGORY_NAME_DUPLICATE visible
+PASS · lead rechaza solicitud: pasa a Rechazada sin acciones
+
+## 4E. Member: ve el estado resuelto de sus solicitudes
+PASS · member ve el estado final de sus solicitudes (Aprobada / Pendiente / Rechazada)
+
+## 5E. Admin: Emulación solo lectura
+PASS · iniciar emulación sobre member: banda «Emulando a … — solo lectura» visible — Emulando a p19.new.12fqu-2p49@example.com — solo lectura | La emulación es de solo lectura. | Salir de emulación
+PASS · tablero emulado: banda visible, aviso solo lectura y sin botón «Nueva tarjeta»
+PASS · detalle de tarjeta emulada sin controles de escritura (sólo Cerrar) — ["Cerrar"]
+PASS · salir de emulación deja /api/me emulation:null y vuelve a /admin — emulation=null
+
+## 6A. Layout 900×768 admin ×5
+PASS · Layout 900×768 sin scroll horizontal de página: admin Equipos — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: admin Cuentas — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: admin Categorías globales — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: admin Log de auditoría — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: admin Emulación — scrollWidth=885 innerWidth=900
+
+## 6B. Layout 900×768 lead: tablero, sprints, miembros, categorías, solicitudes
+PASS · Layout 900×768 sin scroll horizontal de página: Tablero — scrollWidth=900 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: Sprints — scrollWidth=900 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: Miembros — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: Categorías — scrollWidth=885 innerWidth=900
+PASS · Layout 900×768 sin scroll horizontal de página: Solicitudes — scrollWidth=900 innerWidth=900
+
+Resumen P-19 UI: 88/88 PASS (0 FAIL) · total=70.6s
+RESULTADO: PASS

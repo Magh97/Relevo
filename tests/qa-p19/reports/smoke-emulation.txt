@@ -1,0 +1,8 @@
+OK: setup equipo/sprint/3 tarjetas; admin sin emular board -> 403 FORBIDDEN
+OK: (a) emulación member -> board member 2 tarjetas + emulation; escrituras 403 EMULATION_READ_ONLY; cerrar 204; /me null; board 403
+OK: (b) emulación lead -> board 3 tarjetas; GET sprints 200; GET card sin asignar 200; POST admin/users 403; cerrar 204
+OK: (c) emulación lead en equipo ajeno -> board/sprints 404 NOT_FOUND
+OK: (d) objetivo inexistente 404; admin/sin membresía 422 TARGET_NOT_ELIGIBLE; no-admin 403; sin sesión 401; DELETE desconocida/cerrada 404
+OK: (e) logout con emulación -> 204; relogin /me emulation:null; board 403 FORBIDDEN
+OK: (f) auditoría emulation_session -> 5 create + 5 update, actor admin, teamId null, after targetUserId/endedAt UTC, sin secretos
+SMOKE EMULATION: todo OK

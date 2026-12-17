@@ -1,0 +1,2 @@
+OK: GET http://localhost:8080/api/health -> {"status":"ok"}
+OK: GET http://localhost:8080/ -> HTTP 200 HTML

@@ -1,0 +1,5 @@
+OK: setup equipo Equipo Sprints 1797478537-1245 con lead sprint-lead-1797478537-1245@example.com (hoy local 2026-12-17)
+OK: POST sprint 1 -> 201 active #1 endsAt=2026-12-28T00:00:00-06:00
+OK: POST sprint 2 -> 201 scheduled #2; tercero -> 409 SPRINT_ALREADY_SCHEDULED
+FAIL: sprint endOn pasado: HTTP 409, se esperaba 422
+{"type":"about:blank","title":"Ya existe un sprint programado","status":409,"code":"SPRINT_ALREADY_SCHEDULED","detail":"El equipo ya tiene un sprint programado."}
