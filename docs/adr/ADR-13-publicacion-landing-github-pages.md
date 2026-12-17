@@ -1,6 +1,6 @@
 # ADR-13 — Publicación gratuita de la landing en GitHub Pages y distribución desde GitHub Releases
 
-> **Estado:** propuesto / en ejecución (2026-12-17; el operador proveyó el repositorio `https://github.com/Magh97/Relevo.git`, eligió licencia **MIT** y pidió una opción gratuita para publicar la landing) · rol: architect.
+> **Estado:** publicado y verificado (2026-12-17; el operador proveyó el repositorio `https://github.com/Magh97/Relevo.git`, eligió licencia **MIT** y aprobó GitHub Pages: `main` `111aa35` + tag `v1.0.0` + release; landing `https://magh97.github.io/Relevo/` 200; descarga `archive/refs/tags/v1.0.0.zip` 200; workflow `pages` success tras habilitar Pages por API; QA Chrome 1280/900/768 OK). · rol: architect.
 > **Insumos:** `docs/adr/ADR-12-sitio-comunitario-descarga.md` (D-37), `docs/adr/ADR-11-sitio-presentacion.md`, `docs/ACLARACIONES.md` §10–§11, `docs/brand/CONCEPTOS.md` (Q6), `docs/ARQUITECTURA.md` §0–§2.
 > **Relación con ADR-12:** agrega el **destino de publicación** y el **origen real de la descarga**; se mantiene la página estática en `web/public/sitio/`, servida también en `/sitio/` por el `web` nginx del compose. No cambia el stack de 4 servicios ni el build de la app.
 

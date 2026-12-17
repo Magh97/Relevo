@@ -2,7 +2,7 @@
 
 > **Estado:** propuesto / en ejecución (2026-12-17; el operador aprobó `sitio-v1` y pidió orientar la página a la comunidad con enlace de descarga o equivalente). **Nota:** el origen real de la descarga (GitHub Releases, repo `Magh97/Relevo`, MIT) y el host de publicación de la landing (GitHub Pages) quedan fijados en ADR-13. · rol: architect.
 > **Insumos:** ADR-11 (aceptado; sitio estático en `/sitio/`), `docs/ACLARACIONES.md` §9–§10 (D-35, D-36, Q1–Q8), `docs/brand/CONCEPTOS.md`, `docs/design/sitio-v1/NOTAS.md`, `README.md` (operación y variables), `docs/ARQUITECTURA.md` §2.
-> **Relación con ADR-11:** **reemplaza parcialmente** ADR-11/D-36 en audiencia, encabezado/CTA, pie, indexación y contenido de acceso; **se mantiene** la mecánica: página estática en `web/public/sitio/`, servida en `/sitio/` por el nginx existente, sin JS, sin backend, sin recursos externos y sin cambios de compose/Caddyfile/nginx.
+> **Relación con ADR-11:** **reemplaza parcialmente** ADR-11/D-36 en audiencia, encabezado/CTA, pie, indexación y contenido de acceso; **se mantiene** la mecánica: página estática en `web/public/sitio/`, servida en `/sitio/` por el nginx existente, sin JS, sin backend, sin recursos externos y sin cambios de compose/Caddyfile/nginx. **Publicado (2026-12-17):** `web/public/sitio/` en `main` `111aa35` (commit `Task: P-29`) y landing en `https://magh97.github.io/Relevo/`; descarga activa en `https://github.com/Magh97/Relevo/archive/refs/tags/v1.0.0.zip`.
 
 ## Contexto
 
