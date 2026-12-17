@@ -1,6 +1,6 @@
-# Tablero de tareas por estado — README de operación (v1)
+# Relevo — Tablero de equipo · README de operación (v1)
 
-Tablero de tareas por estado con **4 columnas fijas** (To-do / In Progress / Blocked / Completed), multi-equipo y con roles **member / lead / admin**. Cada equipo tiene su propio tablero, sprint activo, zona horaria y categorías; un usuario puede pertenecer a varios equipos con rol distinto en cada uno. Esta es la **v1** (sin tiempo real, sin correo saliente y sin métricas).
+**Relevo** es un tablero de tareas por estado con **4 columnas fijas** (To-do / In Progress / Blocked / Completed), multi-equipo y con roles **member / lead / admin**. Cada equipo tiene su propio tablero, sprint activo, zona horaria y categorías; un usuario puede pertenecer a varios equipos con rol distinto en cada uno. Esta es la **v1** (sin tiempo real, sin correo saliente y sin métricas). **Marca:** «Relevo» (descriptor «Tablero de equipo»); los identificadores técnicos internos (`tablero` como base/servicio, cookie `tablero_session`, proyecto `Tablero.Api`) conservan su nombre para no romper datos ni configuración.
 
 ---
 
