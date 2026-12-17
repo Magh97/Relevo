@@ -6,6 +6,20 @@ namespace Tablero.Api.Cards;
 
 public static class CardRules
 {
+    public const int MaxTitleLength = 120;
+    public const int MaxDescriptionLength = 4000;
+    public const int MaxBlockedReasonLength = 500;
+
+    public static string? DescriptionError(string? description) =>
+        description is not null && description.Length > MaxDescriptionLength
+            ? $"La descripción no puede superar {MaxDescriptionLength} caracteres."
+            : null;
+
+    public static string? BlockedReasonError(string? reason) =>
+        reason is not null && reason.Length > MaxBlockedReasonLength
+            ? $"El motivo de bloqueo no puede superar {MaxBlockedReasonLength} caracteres."
+            : null;
+
     public static readonly IReadOnlySet<string> Columns = new HashSet<string>(StringComparer.Ordinal)
     {
         "todo", "in_progress", "blocked", "completed",

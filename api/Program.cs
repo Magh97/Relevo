@@ -1,4 +1,7 @@
+using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using Tablero.Api.Admin;
 using Tablero.Api.Audit;
@@ -20,6 +23,40 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 // Secure por defecto (producción); en compose local se desactiva con COOKIE_SECURE=false.
 var cookieSecure = !bool.TryParse(builder.Configuration["COOKIE_SECURE"], out var configuredSecure) || configuredSecure;
 
+// M3: IP real del cliente vía X-Forwarded-For de Caddy (redes Docker internas + loopback).
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownProxies.Clear();
+    options.KnownIPNetworks.Clear();
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("10.0.0.0"), 8));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("172.16.0.0"), 12));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("192.168.0.0"), 16));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("127.0.0.0"), 8));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.IPv6Loopback, 128));
+});
+
+// M3: rate limit en login (por IP + email normalizado) y accept (por IP).
+// AUTH_RATE_LIMIT_PER_MINUTE: default 30; 0 desactiva. Ver AuthRateLimits.
+var authRateLimitPerMinute = AuthRateLimits.ResolvePerMinute(builder.Configuration);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        var result = ApiProblems.Create(
+            StatusCodes.Status429TooManyRequests,
+            "RATE_LIMITED",
+            "Demasiadas solicitudes",
+            "Se superó el límite de intentos permitidos. Intente nuevamente en un minuto.");
+        await result.ExecuteAsync(context.HttpContext);
+    };
+    options.AddPolicy(AuthRateLimits.LoginPolicy, context => AuthRateLimits.CreateLoginPartition(context, authRateLimitPerMinute));
+    options.AddPolicy(AuthRateLimits.AcceptPolicy, context => AuthRateLimits.CreateAcceptPartition(context, authRateLimitPerMinute));
+});
+
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<Argon2idPasswordHasher>();
 builder.Services.AddSingleton<AuthService>();
@@ -36,6 +73,10 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<AdminSeeder>().SeedAsync();
 }
 
+app.UseForwardedHeaders();
+app.UseMiddleware<OriginValidationMiddleware>();
+app.UseMiddleware<LoginEmailCaptureMiddleware>();
+app.UseRateLimiter();
 app.UseMiddleware<CurrentUserMiddleware>();
 app.UseMiddleware<EmulationGuardMiddleware>();
 
@@ -97,7 +138,7 @@ app.MapPost("/api/auth/login", async (HttpContext httpContext, AuthService authS
     httpContext.Response.Headers.Append("Set-Cookie", SessionCookie.BuildAuthCookie(login.Value.Token, cookieSecure));
     var me = await authService.GetMeAsync(login.Value.User, httpContext.RequestAborted);
     return Results.Json(me);
-});
+}).RequireRateLimiting(AuthRateLimits.LoginPolicy);
 
 app.MapPost("/api/auth/logout", async (HttpContext httpContext, AuthService authService) =>
 {

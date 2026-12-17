@@ -12,7 +12,6 @@ internal static class AuditEndpoints
 {
     private const int DefaultPage = 1;
     private const int DefaultPageSize = 50;
-    private const int MaxPageSize = 200;
 
     private static readonly Regex OffsetSuffix = new(
         @"(?:Z|[+-]\d{2}:\d{2})$",
@@ -82,9 +81,19 @@ internal static class AuditEndpoints
             }
         }
 
-        string? entityId = query.TryGetValue("entityId", out var entityIdValues)
-            ? entityIdValues.ToString()
-            : null;
+        string? entityId = null;
+        if (query.TryGetValue("entityId", out var entityIdValues))
+        {
+            var rawEntityId = entityIdValues.ToString();
+            if (AuditQueryRules.IsValidEntityIdLength(rawEntityId))
+            {
+                entityId = rawEntityId;
+            }
+            else
+            {
+                errors.Add(new ProblemError("entityId", $"Debe tener como máximo {AuditQueryRules.MaxEntityIdLength} caracteres."));
+            }
+        }
 
         Guid? teamId = null;
         if (query.TryGetValue("teamId", out var teamIdValues))
@@ -116,13 +125,13 @@ internal static class AuditEndpoints
         if (query.TryGetValue("page", out var pageValues))
         {
             if (int.TryParse(pageValues.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var parsedPage)
-                && parsedPage >= 1)
+                && AuditQueryRules.IsValidPage(parsedPage))
             {
                 page = parsedPage;
             }
             else
             {
-                errors.Add(new ProblemError("page", "Debe ser un entero mayor o igual a 1."));
+                errors.Add(new ProblemError("page", $"Debe ser un entero entre 1 y {AuditQueryRules.MaxPage}."));
             }
         }
 
@@ -130,7 +139,7 @@ internal static class AuditEndpoints
         if (query.TryGetValue("pageSize", out var pageSizeValues))
         {
             if (int.TryParse(pageSizeValues.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var parsedPageSize)
-                && parsedPageSize is >= 1 and <= MaxPageSize)
+                && AuditQueryRules.IsValidPageSize(parsedPageSize))
             {
                 pageSize = parsedPageSize;
             }

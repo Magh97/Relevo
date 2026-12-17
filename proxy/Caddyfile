@@ -1,4 +1,13 @@
 :80 {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		# HSTS sólo debe enviarse sobre TLS (no en HTTP local):
+		# Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
 	handle /api/* {
 		reverse_proxy api:8080
 	}

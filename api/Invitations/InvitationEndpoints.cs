@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using Tablero.Api.Admin;
 using Tablero.Api.Audit;
@@ -16,7 +17,8 @@ internal static class InvitationEndpoints
     public static void Map(WebApplication app)
     {
         app.MapGet("/api/invitations/{token}", GetPublicInvitationAsync);
-        app.MapPost("/api/invitations/{token}/accept", AcceptInvitationAsync);
+        app.MapPost("/api/invitations/{token}/accept", AcceptInvitationAsync)
+            .RequireRateLimiting(AuthRateLimits.AcceptPolicy);
         app.MapGet("/api/teams/{teamId}/invitations", ListInvitationsAsync);
         app.MapPost("/api/teams/{teamId}/invitations", CreateInvitationAsync);
         app.MapDelete("/api/teams/{teamId}/invitations/{invitationId}", RevokeInvitationAsync);

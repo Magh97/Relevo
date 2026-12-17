@@ -11,7 +11,7 @@ namespace Tablero.Api.Cards;
 
 internal static class CardEndpoints
 {
-    private const int MaxTitleLength = 120;
+    private const int MaxTitleLength = CardRules.MaxTitleLength;
 
     public static void Map(WebApplication app)
     {
@@ -157,6 +157,12 @@ internal static class CardEndpoints
         if (string.IsNullOrEmpty(title) || title.Length > MaxTitleLength)
         {
             errors.Add(new ProblemError("title", $"El título es obligatorio y no puede superar {MaxTitleLength} caracteres."));
+        }
+
+        var descriptionError = CardRules.DescriptionError(dto.Description);
+        if (descriptionError is not null)
+        {
+            errors.Add(new ProblemError("description", descriptionError));
         }
 
         Guid? requestedCategoryId = null;
@@ -567,6 +573,11 @@ internal static class CardEndpoints
                 else if (descriptionElement.ValueKind == JsonValueKind.String)
                 {
                     newDescription = descriptionElement.GetString();
+                    var descriptionError = CardRules.DescriptionError(newDescription);
+                    if (descriptionError is not null)
+                    {
+                        return (null, ApiProblems.Validation([new ProblemError("description", descriptionError)]));
+                    }
                 }
                 else
                 {
@@ -932,6 +943,12 @@ internal static class CardEndpoints
                 {
                     return (null, ApiProblems.Validation([new ProblemError("reason", "reason debe ser una cadena.")]));
                 }
+            }
+
+            var reasonError = CardRules.BlockedReasonError(reason);
+            if (reasonError is not null)
+            {
+                return (null, ApiProblems.Validation([new ProblemError("reason", reasonError)]));
             }
 
             if (column != "blocked")
