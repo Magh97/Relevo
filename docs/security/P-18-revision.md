@@ -55,7 +55,7 @@ Fixes en `task/P-18`: commit **`4f75a68`** (M1/M2/M3/B1/B3: middleware de `Origi
 | M3 rate limit login/accept | **Corregido y verificado en vivo** (`AUTH_RATE_LIMIT_PER_MINUTE` default 30) |
 | B1 límites `description`/`blockedReason` | **Corregido y verificado** (API 422 + CHECK migración `0003`) |
 | B3 límites `/api/audit` | **Corregido y verificado** |
-| B2 lista blanca de auditoría | Aceptado como mejora futura (documentado) |
+| B2 lista blanca de auditoría | **Corregido** en `2a66478` (lista blanca por entidad; claves desconocidas/sensibles se descartan; 199/199 tests .NET; `smoke-audit` verde) |
 | I1 secretos de dev | Documentado en README (P-20) |
 
 **P-18 cerrado.** No queda hallazgo Alto/Medio abierto.

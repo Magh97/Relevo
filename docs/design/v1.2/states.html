@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados del sistema · Tablero</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/components.css">
+</head>
+<body class="app">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Tablero</a>
+  <span class="tag tag--muted">Estados del sistema</span>
+  <div class="topbar__right">
+    <a class="btn btn--ghost" href="index.html">Volver al índice</a>
+  </div>
+</header>
+
+<main id="contenido" class="page">
+  <div class="page-head">
+    <div>
+      <h1>Estados del sistema</h1>
+      <p>Estados de ejemplo para revisar copy, contraste y señales que no dependen del color. Algunos también son interactivos en las pantallas reales de la maqueta.</p>
+    </div>
+  </div>
+
+  <div class="stack">
+
+    <!-- 1. Vacío de tablero -->
+    <section class="panel panel--primary" id="vacio-tablero" aria-labelledby="h-vacio-tablero">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">01 / Vacío</p><h2 class="panel__title" id="h-vacio-tablero">Tablero sin tarjetas</h2></div>
+        <span class="tag tag--muted">Member o lead · sprint recién creado</span>
+      </div>
+      <div class="panel__body">
+        <div class="empty">
+          <span class="empty__fig" aria-hidden="true"></span>
+          <p class="empty__title">Aún no hay tarjetas en este sprint.</p>
+          <p class="empty__text">Cree la primera tarjeta para empezar.</p>
+          <button type="button" class="btn btn--primary" data-simple-action data-toast="Se abriría el formulario de nueva tarjeta."><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Nueva tarjeta</button>
+        </div>
+      </div>
+      <div class="panel__foot">En el tablero del lead el copy es «El equipo aún no tiene tarjetas en este sprint.».</div>
+    </section>
+
+    <!-- 2. Columna vacía -->
+    <section class="panel" id="vacio-columna" aria-labelledby="h-vacio-columna">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">02 / Vacío</p><h2 class="panel__title" id="h-vacio-columna">Columna vacía</h2></div>
+        <span class="tag tag--muted">Una de las cuatro columnas</span>
+      </div>
+      <div class="panel__body">
+        <div style="max-width:320px">
+          <section class="column" aria-labelledby="h-col-ejemplo">
+            <div class="column__head">
+              <h3 class="column__title" id="h-col-ejemplo">Blocked</h3>
+              <span class="led led--warn" aria-hidden="true"></span>
+              <span class="column__count"><span data-count>0</span> <span class="sr-only">tarjetas</span></span>
+            </div>
+            <div class="column__body">
+              <div class="empty empty--in-column">
+                <p class="empty__title">Sin tarjetas en esta columna.</p>
+                <p class="empty__text">Cree una tarjeta o mueva una aquí.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="panel__foot">La columna Blocked conserva su trama diagonal y su lugar fijo aunque esté vacía.</div>
+    </section>
+
+    <!-- 3. Carga estática -->
+    <section class="panel" id="carga" aria-labelledby="h-carga">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">03 / Carga</p><h2 class="panel__title" id="h-carga">Skeleton estático (sin shimmer)</h2></div>
+        <span class="tag tag--muted">Sin animación</span>
+      </div>
+      <div class="panel__body">
+        <p class="muted" role="status">Cargando el tablero…</p>
+        <div class="grid-3" style="margin-top:12px" aria-hidden="true">
+          <div class="skeleton-card"><div class="sk-line sk-title"></div><div class="sk-line"></div><div class="sk-line sk-short"></div><div class="sk-block" style="margin-top:12px"></div></div>
+          <div class="skeleton-card"><div class="sk-line sk-title"></div><div class="sk-line"></div><div class="sk-line sk-short"></div><div class="sk-block" style="margin-top:12px"></div></div>
+          <div class="skeleton-card"><div class="sk-line sk-title"></div><div class="sk-line"></div><div class="sk-line sk-short"></div><div class="sk-block" style="margin-top:12px"></div></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn btn--primary" disabled aria-busy="true">Guardando…</button>
+          <span class="small muted">Botón en curso: deshabilitado, con texto y <span class="mono">aria-busy</span>.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Errores problem+json -->
+    <section class="panel" id="errores" aria-labelledby="h-errores">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">04 / Errores</p><h2 class="panel__title" id="h-errores">Errores traducidos de <span class="mono">application/problem+json</span></h2></div>
+        <span class="tag tag--muted">401 · 403 · 409 · 422</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">La sesión expiró. Inicie sesión nuevamente.</p>
+            <p class="alert__text"><a href="login.html">Iniciar sesión</a></p>
+            <p class="alert__detail">Detalle: 401 session_expired · application/problem+json</p>
+          </div>
+        </div>
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">Esta acción no está disponible durante la emulación.</p>
+            <p class="alert__text">La emulación es de solo lectura.</p>
+            <p class="alert__detail">Detalle: 403 read_only_emulation · application/problem+json</p>
+          </div>
+        </div>
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">Ya existe una categoría con ese nombre en el equipo.</p>
+            <p class="alert__text">Elija otro nombre o reactive la categoría existente.</p>
+            <p class="alert__detail">Detalle: 409 category_name_taken · application/problem+json</p>
+          </div>
+        </div>
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">Se requiere un motivo para bloquear la tarjeta.</p>
+            <p class="alert__text">Escriba el motivo en el campo «Motivo del bloqueo» e intente nuevamente.</p>
+            <p class="alert__detail">Detalle: 422 validation_error · campo: blockingReason · application/problem+json</p>
+          </div>
+        </div>
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">No fue posible cargar el tablero. Revise la conexión e intente nuevamente.</p>
+            <p class="alert__text"><button type="button" class="btn btn--sm" data-simple-action data-toast="Reintentando la carga del tablero.">Reintentar</button></p>
+            <p class="alert__detail">Detalle: error de red, sin respuesta de la API · application/problem+json</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel__foot">Los errores usan el rojo semántico (<span class="mono">--error</span>), nunca el naranja de seguridad. El detalle técnico se conserva en monoespaciada y no se oculta.</div>
+    </section>
+
+    <!-- 5. Solo lectura por emulación -->
+    <section class="panel" id="emulacion" aria-labelledby="h-emulacion">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">05 / Emulación</p><h2 class="panel__title" id="h-emulacion">Banda de emulación y tarjeta sin controles</h2></div>
+        <span class="tag tag--info"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg> Solo lectura</span>
+      </div>
+      <div class="panel__body stack">
+        <div class="emulation-band" style="position:static" role="status">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+          <span class="emulation-band__text">Emulando a Diego Salas — solo lectura</span>
+          <span class="emulation-band__note">Ventas · Member</span>
+          <div class="emulation-band__actions"><a class="btn btn--sm btn--on-dark" href="admin-emulate.html">Salir de emulación</a></div>
+        </div>
+        <div style="max-width:320px">
+          <article class="card card--blocked">
+            <div class="card__top">
+              <h3 class="card__title">Enviar contrato firmado a cliente Pampa</h3>
+              <span class="tag">Venta</span>
+            </div>
+            <p class="card__meta"><span>Responsable: Camila Rojas</span><span class="mono">TAR-1028</span></p>
+            <div class="card__flags"><span class="tag tag--blocked"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Bloqueada</span></div>
+            <p class="card__reason">Motivo: A la espera de la firma del apoderado del cliente.</p>
+            <p class="card__reason">Columna de origen: In Progress</p>
+          </article>
+          <p class="small muted" style="margin-top:8px">Así se ve una tarjeta bloqueada en solo lectura: sin acciones de escritura, con trama, candado, etiqueta «Bloqueada» y columna de origen.</p>
+        </div>
+      </div>
+      <div class="panel__foot">La banda es fija, de vidrio petróleo, y usa icono + texto. El naranja de seguridad no aparece.</div>
+    </section>
+
+    <!-- 6. Sprint cerrado -->
+    <section class="panel" id="sprint-cerrado" aria-labelledby="h-cerrado">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">06 / Histórico</p><h2 class="panel__title" id="h-cerrado">Sprint cerrado (solo lectura)</h2></div>
+        <span class="tag tag--muted">Lead</span>
+      </div>
+      <div class="panel__body stack stack--sm">
+        <div class="readonly-strip">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <div><strong>Sprint 13 cerrado.</strong> Vista de solo lectura. Lo completado quedó como histórico; lo no completado pasó al Sprint 14.</div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Tarjetas completadas del Sprint 13</caption>
+            <thead><tr><th scope="col">Tarjeta</th><th scope="col">Categoría</th><th scope="col">Responsable</th><th scope="col">Completada</th></tr></thead>
+            <tbody>
+              <tr><td class="strong">Renovar licencia de herramienta de facturación</td><td>Compra</td><td>Diego Salas</td><td class="mono small">05/12/2026</td></tr>
+              <tr><td class="strong">Cerrar acuerdos de distribución zona sur</td><td>Venta</td><td>Camila Rojas</td><td class="mono small">04/12/2026</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel__foot">Sin botones de edición ni de movimiento. Un sprint cerrado no se reabre en v1.</div>
+    </section>
+
+    <!-- 7. Sprint temporal -->
+    <section class="panel panel--primary" id="sprint-temporal" aria-labelledby="h-temporal">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">07 / Borde</p><h2 class="panel__title" id="h-temporal">Sprint temporal sin fecha de fin</h2></div>
+        <span class="tag tag--warn">Temporal · sin fecha fin</span>
+      </div>
+      <div class="panel__body stack stack--sm">
+        <div class="alert alert--warn" role="note">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-clock"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">Sprint temporal sin fecha fin. El cierre automático no se aplicará hasta que se fije una fecha.</p>
+            <p class="alert__text">Se creó al cerrar el Sprint 14 sin un sprint programado. Lo no completado pasó a este sprint en la misma columna.</p>
+          </div>
+        </div>
+        <form class="inline-form" data-mock-form data-toast="Fecha de fin fijada. El cierre automático quedó programado.">
+          <div class="field">
+            <label for="temporal-fin">Fecha de fin del sprint temporal</label>
+            <input class="input" id="temporal-fin" name="endOn" type="date" required>
+            <span class="field__hint">Se interpreta a las 23:59 en la zona horaria del equipo. Si la fecha ya pasó, el sistema cierra el sprint en la siguiente evaluación.</span>
+          </div>
+          <button type="submit" class="btn btn--primary">Fijar fecha de fin</button>
+        </form>
+      </div>
+      <div class="panel__foot">Sólo el sprint temporal puede quedar sin fecha de fin; todo sprint que crea o programa el lead nace con fecha de inicio y fin.</div>
+    </section>
+
+    <!-- 8. Actualizado hace + sin conexión -->
+    <section class="panel" id="actualizado" aria-labelledby="h-actualizado">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">08 / Polling</p><h2 class="panel__title" id="h-actualizado">Estado de refresco (30 s)</h2></div>
+        <span class="tag tag--muted">Texto + LED, nunca spinner permanente</span>
+      </div>
+      <div class="panel__body stack stack--sm">
+        <div class="row" aria-label="Estado de refresco normal">
+          <span class="refresh"><span class="led led--ok" aria-hidden="true"></span><span>Actualizado hace <span data-poll-segundos>12</span> s</span></span>
+          <span class="tag tag--ok">En línea</span>
+          <span class="small muted">El contador avanza con el polling; sin animaciones.</span>
+        </div>
+        <hr class="divider" style="margin:4px 0">
+        <div class="row" aria-label="Estado de refresco sin conexión">
+          <span class="refresh"><span class="led led--warn" aria-hidden="true"></span><span>Sin conexión. Último dato: hace 1 min.</span></span>
+          <button type="button" class="btn btn--sm" data-simple-action data-toast="No fue posible reconectar. Se reintentará en el próximo ciclo.">Reintentar</button>
+          <span class="small muted">El LED ámbar va siempre acompañado del texto.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Bandeja vacía y log vacío -->
+    <div class="grid-2">
+      <section class="panel" id="vacio-bandeja" aria-labelledby="h-vacio-bandeja">
+        <div class="panel__head">
+          <div class="panel__titles"><p class="panel__label">09 / Vacío</p><h2 class="panel__title" id="h-vacio-bandeja">Bandeja de solicitudes vacía</h2></div>
+          <span class="tag tag--muted">Lead</span>
+        </div>
+        <div class="panel__body">
+          <div class="empty">
+            <span class="empty__fig" aria-hidden="true"></span>
+            <p class="empty__title">No hay solicitudes pendientes.</p>
+            <p class="empty__text">Las solicitudes nuevas de los miembros aparecerán aquí.</p>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="vacio-log" aria-labelledby="h-vacio-log">
+        <div class="panel__head">
+          <div class="panel__titles"><p class="panel__label">10 / Vacío</p><h2 class="panel__title" id="h-vacio-log">Log sin resultados</h2></div>
+          <span class="tag tag--muted">Admin</span>
+        </div>
+        <div class="panel__body">
+          <div class="empty">
+            <span class="empty__fig" aria-hidden="true"></span>
+            <p class="empty__title">No hay registros para los filtros seleccionados.</p>
+            <p class="empty__text">Ajuste el rango de fechas o quite algún filtro.</p>
+            <button type="button" class="btn btn--sm" data-simple-action data-toast="Filtros restablecidos.">Limpiar filtros</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 12. D-33 y D-34 -->
+    <section class="panel" id="sucesion-y-combobox" aria-labelledby="h-sucesion">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">12 / D-33 y D-34</p><h2 class="panel__title" id="h-sucesion">Lead principal requerido y combobox sin resultados</h2></div>
+        <span class="tag tag--muted">v1.1</span>
+      </div>
+      <div class="panel__body grid-2">
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+          <div class="alert__body">
+            <p class="alert__title">Un equipo necesita un lead principal. Designe un sucesor para poder cambiar de lead.</p>
+            <p class="alert__text">Aparece al intentar retirar al lead principal sin un sucesor designado; en la interfaz la acción queda deshabilitada con esta ayuda visible.</p>
+            <p class="alert__detail">Detalle: 409 primary_lead_required · application/problem+json</p>
+          </div>
+        </div>
+        <div class="stack stack--sm">
+          <label class="field__label" for="state-combo-demo">Categoría (ejemplo de combobox con filtro «zzz»)</label>
+          <input class="input" id="state-combo-demo" type="text" value="zzz" readonly aria-describedby="state-combo-hint">
+          <span class="field__hint" id="state-combo-hint">Sin coincidencias, el combobox muestra la lista con el mensaje «Sin resultados» y sin opción activa.</span>
+          <div class="combo__list" role="listbox" aria-label="Categorías (ejemplo)" style="position:static">
+            <div class="combo__empty" role="status">Sin resultados</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel__foot">El combobox real (filtrado en vivo, teclado y ARIA) está en los formularios de la maqueta y en el selector de equipo del header.</div>
+    </section>
+
+    <!-- 10. Login: error y carga -->
+    <section class="panel" id="login-estados" aria-labelledby="h-login-estados">
+      <div class="panel__head">
+        <div class="panel__titles"><p class="panel__label">11 / Acceso</p><h2 class="panel__title" id="h-login-estados">Login: credenciales incorrectas y envío en curso</h2></div>
+        <a class="btn btn--sm" href="login.html">Abrir login.html</a>
+      </div>
+      <div class="panel__body grid-2">
+        <div class="stack stack--sm">
+          <div class="alert alert--error" role="alert">
+            <span class="alert__icon" aria-hidden="true"><svg class="icon icon--lg"><use href="#i-alert"></use></svg></span>
+            <div class="alert__body">
+              <p class="alert__title">El correo o la contraseña no son correctos.</p>
+              <p class="alert__text">Verifique los datos e intente nuevamente.</p>
+              <p class="alert__detail">Detalle: 401 invalid_credentials · application/problem+json</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="s-email">Correo electrónico</label>
+            <input class="input" id="s-email" type="email" value="valeria.mendez@ejemplo.test" aria-invalid="true" readonly>
+          </div>
+          <div class="field">
+            <label for="s-pass">Contraseña</label>
+            <input class="input" id="s-pass" type="password" value="incorrecta" aria-invalid="true" readonly>
+          </div>
+        </div>
+        <div class="stack stack--sm">
+          <div class="field">
+            <label for="s-email-2">Correo electrónico</label>
+            <input class="input" id="s-email-2" type="email" value="valeria.mendez@ejemplo.test" disabled>
+          </div>
+          <div class="field">
+            <label for="s-pass-2">Contraseña</label>
+            <input class="input" id="s-pass-2" type="password" value="••••••••" disabled>
+          </div>
+          <button type="button" class="btn btn--primary" disabled aria-busy="true">Ingresando…</button>
+          <p class="small muted">Mientras se envía: controles deshabilitados y texto «Ingresando…». Sin spinner.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
