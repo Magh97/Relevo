@@ -21,6 +21,14 @@ Maqueta estática de la UI del tablero de tareas por estado (v1). Cada ronda de 
 
 > **Known issue v1.1 (detectado en Chrome sobre la app, 2026-12-16):** en `assets/base.css`, el bloque `@media (max-width: 1023px)` deja la sidebar admin estirada (272 px) con enlaces de 255 px bajo el header; faltan `.admin-shell { align-content: start; }` y `.sidebar { align-self: start; align-items: center; }`. Se corrigió en la app (`web/src/styles/base.css`, commit `2edb92b`, verificado en Chrome a 900/768/1280). `v1.1` no se edita (historial congelado): quedó sincronizado en `v1.2` y ya no aplica a la última versión. **Regla del master (`docs/PLAN.md` §10):** la verificación de UI se hace en Chrome real a 1280/900/768; la maqueta no es prueba.
 
+## Sitio de presentación — `sitio-v1`
+
+Maqueta estática aparte del sitio interno de presentación de Relevo en `/sitio/` (ADR-11, D-36), previa a su implementación en `web/public/sitio/`. No forma parte del historial `v1`–`v1.3` y no las modifica.
+
+| Versión | Fecha | Documento | Estado | Resumen |
+|---------|-------|-----------|--------|---------|
+| **sitio-v1** | 2026-12-17 | [`sitio-v1/README.md`](sitio-v1/README.md) · [`sitio-v1/NOTAS.md`](sitio-v1/NOTAS.md) | Maqueta para revisión del operador | Página única HTML + CSS sin JavaScript, sin recursos externos, sin formularios y con `noindex,nofollow`: portada editorial con isotipo de dos cuadrados, wordmark «Relevo», descriptor «Tablero de equipo», tagline A (sólo en la portada) y CTA «Abrir Relevo»; secciones 01 Qué es, 02 Beneficios (trazables a D-01…D-36), 03 Cómo funciona, 04 Alcance y límites de v1 y 05 Acceso; paleta «Tormenta en el mar» y tokens de `v1.3`, responsive 1280/900/768, foco visible y «Saltar al contenido». |
+
 ## Cómo revisar una versión
 
 Abrir con doble clic el `index.html` de la carpeta de la versión (funciona con `file://`, sin red ni build). El índice enlaza todas las pantallas y estados; las diferencias respecto de la versión anterior están en el `NOTAS.md` de esa carpeta.

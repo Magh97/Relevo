@@ -458,6 +458,14 @@ Do not: gradients, glass panels, blur, shadows, 3D, floating cards, bento galler
 | Revisión de consistencia léxica (lead principal / lead en preparación; tarjeta vs. tarea; sucesor sólo en ayuda) | textos de la SPA | Revisión puntual | Sin cambio de diseño; alinear con §3.5. |
 | `aria-label` del enlace del wordmark: «Relevo — inicio» (si no lo tiene ya) | `TopBar`, `AdminShell`, `TeamShell`, `NoTeamsPage` | 1 atributo | Sólo accesibilidad; el texto visible sigue siendo «Relevo». |
 
+### 5.2.1 Sitio de presentación (ADR-11, D-36)
+
+- **Dónde:** sitio estático interno en `/sitio/` (`web/public/sitio/`), servido por el `web` existente en LAN; maqueta revisable en `docs/design/sitio-v1/` antes de implementar.
+- **Marca y tono:** portada con isotipo de dos cuadrados, wordmark «Relevo», descriptor «Tablero de equipo» y **tagline A** («El trabajo cambia de manos; el registro queda.») sólo en la portada (nunca en el header ni en el tablero de la app); territorio «El turno que se hereda» como eje narrativo de las secciones; el tagline no se repite como cabecera de cada sección.
+- **Contenido:** beneficios y reglas trazables a D-01…D-35/ADR; nada de cifras, testimonios, clientes ni capturas con datos reales inventados; sin emojis; español formal/neutro; límites de v1 declarados.
+- **Simplificación admitida para el sitio:** al ser una presentación externa a la app, se permite una **portada editorial** con jerarquía tipográfica y composición propia (siempre dentro de la paleta «Tormenta en el mar», bordes duros, radios 0–2 px, sin sombras decorativas, sin ilustraciones ni imágenes generadas), a diferencia de la UI diaria, donde el tagline no entra. Regla del naranja igual: `#C2410C` no es color de marca ni decorativo.
+- **Prohibido:** fuentes o CDN externos, scripts inline (CSP), analítica/cookies, formularios, `noindex` ausente, prometer tiempo real/correo/métricas fuera de v1, abrir una superficie pública o desplegar fuera de la LAN.
+
 ### 5.3 Qué evitar
 
 - Imágenes generadas por IA en la app, el README o el repo; banners, portadas o «hero» para una herramienta interna.
