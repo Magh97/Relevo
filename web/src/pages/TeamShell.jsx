@@ -16,6 +16,7 @@ import { EmulationBand } from '../components/EmulationBand.jsx';
 import { LoadingScreen } from '../components/LoadingScreen.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { UserMenu } from '../components/UserMenu.jsx';
+import { nativeTimeZone } from '../lib/date.js';
 import BoardPage from './BoardPage.jsx';
 import RequestsPage from './RequestsPage.jsx';
 import SprintsPage from './SprintsPage.jsx';
@@ -56,7 +57,7 @@ export default function TeamShell({ teamId, segment }) {
   const membershipForShell = membership ?? (isEmulatingAdmin ? {
     teamId,
     teamName: emulatedTeam?.name ?? 'Equipo',
-    timezone: emulatedTeam?.timezone ?? 'UTC',
+    timezone: emulatedTeam?.timezone ?? nativeTimeZone(),
     role: 'member',
   } : null);
   const allowed = Boolean(

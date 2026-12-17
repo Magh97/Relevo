@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -39,49 +40,110 @@ public readonly record struct AuditActor(string Kind, Guid? UserId)
 }
 
 /// <summary>
-/// Serializa before/after y rechaza cualquier campo o valor sensible (lista negra).
-/// Los llamadores construyen objetos nuevos solo con los campos de la lista blanca.
+/// B2: serializa before/after con LISTA BLANCA de claves permitidas por entidad.
+/// Las claves desconocidas se descartan (no rompen la mutación); además se rechazan
+/// valores sensibles (hashes Argon2id, tokens, hashes SHA-256, etc.).
 /// </summary>
 public static class AuditPayloadGuard
 {
-    private static readonly HashSet<string> ForbiddenKeys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "password", "password_hash", "passwordHash", "token", "token_hash", "tokenHash", "session", "session_id", "sessionId",
-    };
+    private static readonly IReadOnlyDictionary<string, HashSet<string>> AllowedKeysByEntity =
+        new Dictionary<string, HashSet<string>>(StringComparer.Ordinal)
+        {
+            [AuditEntities.User] = Keys("email", "isAdmin", "isActive", "passwordChanged"),
+            [AuditEntities.Team] = Keys("name", "timezone"),
+            [AuditEntities.Membership] = Keys("teamId", "userId", "role", "leadKind"),
+            [AuditEntities.Invitation] = Keys("teamId", "email", "status", "acceptedAt", "acceptedBy", "revokedAt"),
+            [AuditEntities.Sprint] = Keys(
+                "number", "state", "origin", "startOn", "endOn", "endsAt", "startedAt", "closedAt", "closedBy"),
+            [AuditEntities.Card] = Keys(
+                "sprintId", "title", "description", "column", "position", "assigneeId", "categoryId",
+                "blockedReason", "previousColumn"),
+            [AuditEntities.Category] = Keys("name", "scope", "teamId", "isActive"),
+            [AuditEntities.TeamCategoryActivation] = Keys("teamId", "categoryId"),
+            [AuditEntities.CategoryRequest] = Keys("teamId", "name", "status", "categoryId", "resolvedBy"),
+            [AuditEntities.EmulationSession] = Keys("targetUserId", "startedAt", "endedAt"),
+        };
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static string? Serialize(object? payload)
+    public static IReadOnlyCollection<string> Entities => AllowedKeysByEntity.Keys.ToArray();
+
+    public static bool IsAllowedKey(string entity, string key) =>
+        AllowedKeysByEntity.TryGetValue(entity, out var keys) && keys.Contains(key);
+
+    public static string? Serialize(string entity, object? payload)
     {
+        if (!AllowedKeysByEntity.TryGetValue(entity, out var allowedKeys))
+        {
+            throw new ArgumentException($"Entidad de auditoría no permitida: {entity}", nameof(entity));
+        }
+
         if (payload is null)
         {
             return null;
         }
 
-        var json = JsonSerializer.Serialize(payload, JsonOptions);
-        EnsureNoSecrets(json);
+        var node = JsonSerializer.SerializeToNode(payload, JsonOptions);
+        var filtered = FilterNode(node, allowedKeys);
+        var json = filtered?.ToJsonString(JsonOptions);
+        if (json is null)
+        {
+            return null;
+        }
+
+        EnsureNoSensitiveValues(json);
         return json;
     }
 
-    private static void EnsureNoSecrets(string json)
+    private static JsonNode? FilterNode(JsonNode? node, HashSet<string> allowedKeys)
     {
-        using var document = JsonDocument.Parse(json);
-        Walk(document.RootElement);
+        switch (node)
+        {
+            case null:
+                return null;
+
+            case JsonObject obj:
+                var result = new JsonObject();
+                foreach (var property in obj)
+                {
+                    if (allowedKeys.Contains(property.Key))
+                    {
+                        result[property.Key] = FilterNode(property.Value, allowedKeys);
+                    }
+                }
+
+                return result;
+
+            case JsonArray array:
+                var resultArray = new JsonArray();
+                foreach (var item in array)
+                {
+                    resultArray.Add(FilterNode(item, allowedKeys));
+                }
+
+                return resultArray;
+
+            default:
+                return node.DeepClone();
+        }
     }
 
-    private static void Walk(JsonElement element)
+    private static HashSet<string> Keys(params string[] keys) => new(keys, StringComparer.OrdinalIgnoreCase);
+
+    private static void EnsureNoSensitiveValues(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        WalkValues(document.RootElement);
+    }
+
+    private static void WalkValues(JsonElement element)
     {
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
                 foreach (var property in element.EnumerateObject())
                 {
-                    if (ForbiddenKeys.Contains(property.Name))
-                    {
-                        throw new InvalidOperationException($"La auditoría no admite el campo '{property.Name}'.");
-                    }
-
-                    Walk(property.Value);
+                    WalkValues(property.Value);
                 }
 
                 break;
@@ -89,7 +151,7 @@ public static class AuditPayloadGuard
             case JsonValueKind.Array:
                 foreach (var item in element.EnumerateArray())
                 {
-                    Walk(item);
+                    WalkValues(item);
                 }
 
                 break;
@@ -160,8 +222,8 @@ public static class AuditWriter
             throw new ArgumentException("action=delete exige after=null.", nameof(after));
         }
 
-        var beforeJson = AuditPayloadGuard.Serialize(before);
-        var afterJson = AuditPayloadGuard.Serialize(after);
+        var beforeJson = AuditPayloadGuard.Serialize(entity, before);
+        var afterJson = AuditPayloadGuard.Serialize(entity, after);
         var actionDb = action switch
         {
             AuditAction.Create => "create",

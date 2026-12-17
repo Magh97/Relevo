@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, describeError } from '../lib/api.js';
 import { normalizeText } from '../lib/text.js';
+import { formatNativeDateTime } from '../lib/date.js';
 import { resolveInitialPath, teamPath } from '../lib/navigation.js';
 import { useSession } from '../session/SessionContext.jsx';
 import { useRouter } from '../router/Router.jsx';
@@ -29,17 +30,6 @@ const STATUS_MESSAGES = {
     text: 'El enlace es de un solo uso. Si ya pertenece al equipo, inicie sesión.',
   },
 };
-
-function formatExpiration(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value ?? '');
-  const formatted = new Intl.DateTimeFormat('es-MX', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(date);
-  return `${formatted} UTC`;
-}
 
 function AcceptButton({ token, invitation, onAccepted }) {
   const [busy, setBusy] = useState(false);
@@ -348,7 +338,7 @@ export default function InvitePage({ token }) {
             </span>
           </dd>
           <dt>Vence</dt>
-          <dd className="mono">{formatExpiration(invitation.expiresAt)}</dd>
+          <dd className="mono">{formatNativeDateTime(invitation.expiresAt)}</dd>
         </dl>
 
         {status !== 'pending' ? (
