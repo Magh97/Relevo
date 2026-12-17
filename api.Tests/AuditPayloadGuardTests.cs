@@ -87,6 +87,7 @@ public class AuditPayloadGuardTests
     [InlineData("team_category_activation", "teamId,categoryId")]
     [InlineData("category_request", "teamId,name,status,categoryId,resolvedBy")]
     [InlineData("emulation_session", "targetUserId,startedAt,endedAt")]
+    [InlineData("instance_settings", "baseUrl,setupCompleted")]
     public void Whitelist_MatchesRealSnapshotKeysPerEntity(string entity, string expectedKeys)
     {
         foreach (var key in expectedKeys.Split(','))
@@ -213,11 +214,27 @@ public class AuditPayloadGuardTests
     }
 
     [Fact]
-    public void Entities_ContainsTheTenAllowedEntities()
+    public void Entities_ContainsTheElevenAllowedEntities()
     {
-        Assert.Equal(10, AuditEntities.All.Count);
-        Assert.Equal(10, AuditPayloadGuard.Entities.Count);
+        Assert.Equal(11, AuditEntities.All.Count);
+        Assert.Equal(11, AuditPayloadGuard.Entities.Count);
         Assert.Contains("user", AuditEntities.All);
         Assert.Contains("emulation_session", AuditEntities.All);
+        Assert.Contains("instance_settings", AuditEntities.All);
+    }
+
+    [Fact]
+    public void Serialize_InstanceSettingsKeepsOnlySafeKeysAndDropsSecrets()
+    {
+        var json = AuditPayloadGuard.Serialize(AuditEntities.InstanceSettings, new
+        {
+            baseUrl = "https://tablero.example.com",
+            setupCompleted = true,
+            setupToken = "secret-token",
+            password = "secret-password",
+            passwordHash = "secret-hash",
+        });
+
+        Assert.Equal("{\"baseUrl\":\"https://tablero.example.com\",\"setupCompleted\":true}", json);
     }
 }

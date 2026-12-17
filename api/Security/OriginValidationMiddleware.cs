@@ -1,4 +1,5 @@
 using Tablero.Api.Errors;
+using Tablero.Api.Setup;
 
 namespace Tablero.Api.Security;
 
@@ -85,8 +86,15 @@ public sealed class OriginValidationMiddleware
             return;
         }
 
+        var setupState = context.RequestServices?.GetService(typeof(SetupState)) as SetupState;
+        var allowedOrigin = _allowedOrigin;
+        if (setupState?.ConfiguredBaseUrl is { Length: > 0 } configuredBaseUrl)
+        {
+            allowedOrigin = NormalizeOrigin(configuredBaseUrl) ?? _allowedOrigin;
+        }
+
         var origin = context.Request.Headers.Origin.ToString();
-        if (!IsOriginAllowed(origin, _allowedOrigin))
+        if (!IsOriginAllowed(origin, allowedOrigin))
         {
             var result = ApiProblems.Create(
                 StatusCodes.Status403Forbidden,

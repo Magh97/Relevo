@@ -13,6 +13,7 @@ using Tablero.Api.Errors;
 using Tablero.Api.Invitations;
 using Tablero.Api.Members;
 using Tablero.Api.Security;
+using Tablero.Api.Setup;
 using Tablero.Api.Sprints;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,6 +41,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 // M3: rate limit en login (por IP + email normalizado) y accept (por IP).
 // AUTH_RATE_LIMIT_PER_MINUTE: default 30; 0 desactiva. Ver AuthRateLimits.
 var authRateLimitPerMinute = AuthRateLimits.ResolvePerMinute(builder.Configuration);
+var setupRateLimitPerMinute = SetupRateLimits.ResolvePerMinute(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -55,6 +57,7 @@ builder.Services.AddRateLimiter(options =>
     };
     options.AddPolicy(AuthRateLimits.LoginPolicy, context => AuthRateLimits.CreateLoginPartition(context, authRateLimitPerMinute));
     options.AddPolicy(AuthRateLimits.AcceptPolicy, context => AuthRateLimits.CreateAcceptPartition(context, authRateLimitPerMinute));
+    options.AddPolicy(SetupRateLimits.CompletePolicy, context => SetupRateLimits.CreateCompletePartition(context, setupRateLimitPerMinute));
 });
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
@@ -62,6 +65,8 @@ builder.Services.AddSingleton<Argon2idPasswordHasher>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<EmulationService>();
 builder.Services.AddSingleton<AdminSeeder>();
+builder.Services.AddSingleton<SetupState>();
+builder.Services.AddSingleton<SetupService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<SprintClosureService>();
 builder.Services.AddHostedService<SprintAutoCloseJob>();
@@ -71,16 +76,20 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<AdminSeeder>().SeedAsync();
+    await scope.ServiceProvider.GetRequiredService<SetupService>().InitializeAtStartupAsync();
 }
 
 app.UseForwardedHeaders();
 app.UseMiddleware<OriginValidationMiddleware>();
+app.UseMiddleware<SetupRequiredMiddleware>();
 app.UseMiddleware<LoginEmailCaptureMiddleware>();
 app.UseRateLimiter();
 app.UseMiddleware<CurrentUserMiddleware>();
 app.UseMiddleware<EmulationGuardMiddleware>();
 
 app.MapGet("/api/health", () => Results.Json(new { status = "ok" }));
+
+SetupEndpoints.Map(app);
 
 app.MapPost("/api/auth/login", async (HttpContext httpContext, AuthService authService) =>
 {

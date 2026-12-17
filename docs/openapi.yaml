@@ -28,6 +28,7 @@ security:
   - cookieAuth: []
 tags:
   - name: Sistema
+  - name: Setup
   - name: Auth
   - name: Invitaciones
   - name: Tablero
@@ -51,6 +52,60 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
 
+  /setup/status:
+    get:
+      tags: [Setup]
+      summary: Estado público de la instalación (sin autenticación)
+      description: |
+        Consulta el estado real en `instance_settings`. Responde sólo el booleano.
+        Cabecera `Cache-Control: no-store`. Mientras `initialized=false`, el resto de
+        `/api/*` (salvo `/health` y `/setup/*`) responde `409 SETUP_REQUIRED`.
+      security: []
+      responses:
+        '200':
+          description: Estado de la instalación
+          headers:
+            Cache-Control:
+              description: Siempre `no-store`
+              schema: { type: string, example: no-store }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupStatus' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /setup/complete:
+    post:
+      tags: [Setup]
+      summary: Completa la instalación una sola vez (crea admin y fija la URL pública)
+      description: |
+        Sólo válido mientras la instancia está pendiente (`setup_completed_at IS NULL`).
+        Requiere el token de instalación (comparado en tiempo constante), email válido,
+        contraseña de al menos 12 caracteres (Argon2id) y `baseUrl` absoluta `http`/`https`
+        sin credenciales, query, fragmento ni path distinto de `/` (se normaliza sin `/` final).
+        Transacción única con `FOR UPDATE`; no crea sesión ni cookie. Tras completar,
+        cualquier nuevo intento recibe `409 SETUP_ALREADY_COMPLETED`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetupCompleteRequest' }
+      responses:
+        '201':
+          description: Instalación completada; el admin debe iniciar sesión en `/login`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupCompleteResponse' }
+        '403': { $ref: '#/components/responses/SetupTokenInvalid' }
+        '409':
+          description: 'Instancia ya completada (SETUP_ALREADY_COMPLETED) o email existente (EMAIL_ALREADY_EXISTS)'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /auth/login:
     post:
       tags: [Auth]
@@ -72,6 +127,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SetupRequired' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
   /auth/logout:
@@ -95,6 +151,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SetupRequired' }
 
   /invitations/{token}:
     parameters:
@@ -1012,6 +1069,30 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    SetupRequired:
+      description: Instancia pendiente de configuración (409 SETUP_REQUIRED)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    SetupTokenInvalid:
+      description: Token de instalación ausente o incorrecto (403 SETUP_TOKEN_INVALID)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Límite de intentos superado (429 RATE_LIMITED)
+      headers:
+        Retry-After:
+          description: Segundos a esperar (60)
+          schema: { type: string, example: '60' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ServiceUnavailable:
+      description: 'Servicio o base de datos no disponible (503), sin detalles internos'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
     Problem:
@@ -1037,6 +1118,34 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [ok] }
+
+    SetupStatus:
+      type: object
+      required: [initialized]
+      properties:
+        initialized: { type: boolean }
+
+    SetupCompleteRequest:
+      type: object
+      required: [setupToken, email, password, baseUrl]
+      properties:
+        setupToken:
+          type: string
+          minLength: 1
+          description: Clave de instalación mostrada una vez en el log de arranque (o SETUP_TOKEN)
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 12 }
+        baseUrl:
+          type: string
+          format: uri
+          maxLength: 200
+          description: URL pública absoluta http/https sin credenciales, query, fragmento ni path distinto de /
+
+    SetupCompleteResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean, enum: [true] }
 
     LoginRequest:
       type: object
@@ -1389,7 +1498,7 @@ components:
         actorUserId: { type: [string, 'null'], format: uuid }
         actorEmail: { type: [string, 'null'], format: email }
         teamId: { type: [string, 'null'], format: uuid }
-        entity: { type: string, enum: [user, team, membership, invitation, sprint, card, category, team_category_activation, category_request, emulation_session] }
+        entity: { type: string, enum: [user, team, membership, invitation, sprint, card, category, team_category_activation, category_request, emulation_session, instance_settings] }
         entityId: { type: string }
         action: { type: string, enum: [create, update, delete] }
         before:

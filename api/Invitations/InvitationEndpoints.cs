@@ -6,13 +6,13 @@ using Tablero.Api.Audit;
 using Tablero.Api.Auth;
 using Tablero.Api.Errors;
 using Tablero.Api.Security;
+using Tablero.Api.Setup;
 
 namespace Tablero.Api.Invitations;
 
 internal static class InvitationEndpoints
 {
     private const int MinPasswordLength = 12;
-    private const string DefaultPublicBaseUrl = "http://localhost:8080";
 
     public static void Map(WebApplication app)
     {
@@ -117,6 +117,7 @@ internal static class InvitationEndpoints
         HttpContext httpContext,
         NpgsqlDataSource dataSource,
         IConfiguration configuration,
+        SetupState setupState,
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -253,13 +254,7 @@ internal static class InvitationEndpoints
 
         await transaction.CommitAsync(cancellationToken);
 
-        var baseUrl = configuration["PUBLIC_BASE_URL"];
-        if (string.IsNullOrWhiteSpace(baseUrl))
-        {
-            baseUrl = DefaultPublicBaseUrl;
-        }
-
-        baseUrl = baseUrl.Trim().TrimEnd('/');
+        var baseUrl = setupState.EffectiveBaseUrl(configuration);
         var inviteUrl = $"{baseUrl}/invite/{token}";
         return Results.Json(new InvitationCreatedResponse(invitation, inviteUrl), statusCode: StatusCodes.Status201Created);
     }

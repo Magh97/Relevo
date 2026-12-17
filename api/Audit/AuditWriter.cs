@@ -17,11 +17,12 @@ public static class AuditEntities
     public const string TeamCategoryActivation = "team_category_activation";
     public const string CategoryRequest = "category_request";
     public const string EmulationSession = "emulation_session";
+    public const string InstanceSettings = "instance_settings";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
         User, Team, Membership, Invitation, Sprint, Card, Category,
-        TeamCategoryActivation, CategoryRequest, EmulationSession,
+        TeamCategoryActivation, CategoryRequest, EmulationSession, InstanceSettings,
     };
 }
 
@@ -62,6 +63,7 @@ public static class AuditPayloadGuard
             [AuditEntities.TeamCategoryActivation] = Keys("teamId", "categoryId"),
             [AuditEntities.CategoryRequest] = Keys("teamId", "name", "status", "categoryId", "resolvedBy"),
             [AuditEntities.EmulationSession] = Keys("targetUserId", "startedAt", "endedAt"),
+            [AuditEntities.InstanceSettings] = Keys("baseUrl", "setupCompleted"),
         };
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
