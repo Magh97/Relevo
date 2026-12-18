@@ -1,8 +1,0 @@
-OK: setup admin (equipos, usuarios y leads)
-OK: Invitación nueva -> 201 con inviteUrl; GET público accountExists=false; accept 200 + Set-Cookie + member; re-accept 409 INVITATION_USED
-OK: duplicado pendiente 409 INVITATION_PENDING; revocar 204; accept revocada 409 INVITATION_REVOKED; re-revocar 409 INVITATION_NOT_PENDING
-OK: email existente -> accountExists=true; accept sin sesión 401 AUTH_REQUIRED; otro email 401 EMAIL_MISMATCH; con login 200 sin Set-Cookie; reuso 409 INVITATION_USED
-OK: member 403 FORBIDDEN; lead de otro equipo 404; admin no miembro 404
-OK: lead no se retira a sí mismo 403; ya miembro 409 ALREADY_MEMBER; email admin 409 ADMIN_CANNOT_JOIN
-OK: baja de member 204; /me sin el equipo; login sigue 200; baja repetida 404; token desconocido 404
-SMOKE INVITATIONS: todo OK

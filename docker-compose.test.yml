@@ -40,6 +40,7 @@ services:
     restart: unless-stopped
     environment:
       ConnectionStrings__Default: Host=db;Port=5432;Database=tablero;Username=tablero;Password=tablero_dev_password
+      # En VPS/producción detrás de TLS: COOKIE_SECURE=true (obligatorio; el default false es para HTTP local/LAN).
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
     depends_on:
       db:

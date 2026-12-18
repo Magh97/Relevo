@@ -449,6 +449,31 @@ public class SetupRequiredMiddlewareTests
 
         Assert.True(nextCalled);
     }
+
+    [Fact]
+    public async Task PendingInstance_PublicInvitationEndpoint_ReturnsSetupRequiredWithoutCallingNext()
+    {
+        var state = SetupTestHelpers.CreateState();
+        const string path = "/api/invitations/token-ficticio-p40";
+
+        var (nextCalled, status, body, contentType) = await InvokeAsync(state, "GET", path);
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status409Conflict, status);
+        Assert.Contains("application/problem+json", contentType);
+        Assert.Contains("\"code\":\"SETUP_REQUIRED\"", body);
+        Assert.Contains("\"status\":409", body);
+        Assert.False(state.Initialized);
+        Assert.Null(state.ConfiguredBaseUrl);
+
+        state.ApplyLoadedState(true, "https://relevo.example.com");
+        var (nextCalledInitialized, statusInitialized, _, contentTypeInitialized) =
+            await InvokeAsync(state, "GET", path);
+
+        Assert.True(nextCalledInitialized);
+        Assert.NotEqual(StatusCodes.Status409Conflict, statusInitialized);
+        Assert.DoesNotContain("application/problem+json", contentTypeInitialized ?? string.Empty);
+    }
 }
 
 public class SetupRateLimitRulesTests

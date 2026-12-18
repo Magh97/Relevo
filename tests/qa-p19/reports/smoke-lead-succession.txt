@@ -1,9 +1,0 @@
-OK: (a) P principal 200; repetir/otro principal 409; kind inválido 422; principal como sucesor 422; admin 409
-OK: (b) sucesor sin principal 409 PRIMARY_LEAD_REQUIRED; S sucesor 200; segundo sucesor 409; idempotente 200
-OK: (c) sucesor S actúa como lead (invitación 201, board role lead)
-OK: (d) promote S 200 principal; P sin membresía (/me []) y acción lead 404; promote de no-sucesor 404
-OK: (e) retirar principal sin sucesor 409; con M sucesor 204; M principal actúa como lead; S fuera
-OK: (f) desactivar principal con sucesor -> relevo; sin sucesor -> 409 sin cambios; desactivar sucesor libera cupo
-OK: (g) auditoría membership con leadKind en before/after, actores admin, relevo update/delete, sin secretos
-OK: (h) sin sesión 401 AUTH_REQUIRED; no-admin 403 FORBIDDEN
-SMOKE LEAD SUCCESSION: todo OK

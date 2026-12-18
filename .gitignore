@@ -25,3 +25,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Reportes de QA/pruebas (locales, no versionar)
+tests/**/reports/
