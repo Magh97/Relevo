@@ -55,6 +55,17 @@
 - **S-9:** agregar a `SetupTests.cs` el caso `GET /api/invitations/{token}` → `409 SETUP_REQUIRED` con instancia pendiente.
 - **S-5:** opcional, evaluar meta CSP en `web/public/sitio/index.html` (`default-src 'self'`), validando que los estilos propios sigan aplicando.
 
+## Aplicación de mejoras — P-40 (2026-12-17)
+
+El operador aprobó aplicar S-1, S-2, S-4 y S-9. Commit **`192386172f91165edc0ea29fcbc8e5f313048b2f`** (`task/P-40`, `fix(P-40): mejoras de seguridad S-1/S-2/S-4/S-9...`, push fast-forward `main` `d505773..1923861`; tags `v1.0.0`/`v1.1.0`/`v1.1.1` intactos):
+
+- **S-1 aplicada:** `.gitignore` incluye `tests/**/reports/`; los 37 reportes de QA (`tests/qa-p19/reports`, `tests/reports`) se retiraron del índice con `git rm -r --cached` (siguen en disco, ignorados; no se reescribió el historial público, donde no había secretos reales). `git ls-files tests/qa-p19/reports tests/reports` vacío.
+- **S-2 aplicada (sin cambiar el default `false`):** comentario en `docker-compose.yml` y `docker-compose.test.yml` junto a `COOKIE_SECURE`: «En VPS/producción detrás de TLS: COOKIE_SECURE=true (obligatorio; el default false es para HTTP local/LAN).»; `README.md` §VPS/TLS y §10 con aviso en negrita «Obligatorio `COOKIE_SECURE=true` cuando se sirve por HTTPS/TLS».
+- **S-4 aplicada:** `.github/workflows/pages.yml` con acciones fijadas por SHA de commit (comentario de versión mayor): `actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4`; `actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5`; `actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3`; `actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4`. YAML válido, sin `@v*` sueltos; workflow Pages run `50217258501` (headSha P-40) **success**; landing 200 con `v1.1.1.zip`.
+- **S-9 aplicada:** nuevo test `PendingInstance_PublicInvitationEndpoint_ReturnsSetupRequiredWithoutCallingNext` en `api.Tests/SetupTests.cs`: con instancia pendiente `GET /api/invitations/{token}` → `409 SETUP_REQUIRED` (`application/problem+json`), sin invocar `next` ni mutar estado; con instancia inicializada no bloquea. Suite .NET **271/271** (270 + 1 nuevo).
+- **Pendientes opcionales:** S-5 (meta CSP en la landing) no aplicada; S-3/S-6/S-7/S-8 se mantienen como gaps declarados/aceptados.
+- **Estado:** `main` remoto en `1923861`; árbol limpio; sin cambios en API de producción, web, compose funcional ni releases (los tags no se movieron).
+
 ## Archivos/insumos inspeccionados
 
 `api/Setup/*`, `api/Program.cs`, `api/Security/{OriginValidationMiddleware,AuthRateLimits,SessionTokens,Argon2idPasswordHasher}.cs`, `api/Auth/AdminSeeder.cs`, `api/Audit/AuditWriter.cs`, `api/Invitations/InvitationEndpoints.cs:100-329`, `api/Errors/ApiJson.cs`, `db/migrations/0004_instance_settings.sql`, `docs/openapi.yaml:55-107`, `web/src/pages/SetupPage.jsx`, `web/src/lib/setup.js`, `web/src/session/InstallationContext.jsx`, `web/src/App.jsx`, `docker-compose.yml`, `docker-compose.dev.yml`, `docker-compose.test.yml`, `proxy/Caddyfile`, `web/nginx.conf`, `.github/workflows/pages.yml`, `web/public/sitio/index.html`, `api.Tests/SetupTests.cs`, `api.Tests/SecurityHardeningTests.cs`, Vitest de setup, `tests/e2e/run-e2e.mjs`, `scripts/smoke.sh`, `README.md`, `docs/adr/ADR-11…14`, `docs/ACLARACIONES.md`, `docs/PLAN.md`, `docs/security/P-18-revision.md`, árbol remoto `41dc317` (416 archivos) y reportes trackeados (37).
